@@ -4,6 +4,7 @@ import { useEffect, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "@/app/lib/auth-client";
+import Image from "next/image";
 
 // ---------------------------------------------------------------------------
 // Donation request statistics (placeholder)
@@ -20,7 +21,17 @@ const stats = {
 // --- Small inline SVG icons (no icon package is installed in this project) ---
 function DropletIcon() {
   return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
       <path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z" />
     </svg>
   );
@@ -28,7 +39,17 @@ function DropletIcon() {
 
 function ClockIcon() {
   return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
       <circle cx="12" cy="12" r="10" />
       <polyline points="12 6 12 12 16 14" />
     </svg>
@@ -37,7 +58,17 @@ function ClockIcon() {
 
 function ProgressIcon() {
   return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
       <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
       <path d="M21 3v5h-5" />
       <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
@@ -48,7 +79,17 @@ function ProgressIcon() {
 
 function CheckIcon() {
   return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
       <circle cx="12" cy="12" r="10" />
       <path d="m9 12 2 2 4-4" />
     </svg>
@@ -70,7 +111,9 @@ function StatCard({
 }) {
   return (
     <div className="flex items-center gap-4 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">
-      <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${iconClass}`}>
+      <span
+        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${iconClass}`}
+      >
         {icon}
       </span>
       <div>
@@ -81,11 +124,19 @@ function StatCard({
   );
 }
 
-function ProfileRow({ label, children }: { label: string; children: ReactNode }) {
+function ProfileRow({
+  label,
+  children,
+}: {
+  label: string;
+  children: ReactNode;
+}) {
   return (
     <div className="flex items-center justify-between gap-4 py-2.5">
       <dt className="text-sm text-zinc-500">{label}</dt>
-      <dd className="text-right text-sm font-medium text-zinc-900">{children}</dd>
+      <dd className="text-right text-sm font-medium text-zinc-900">
+        {children}
+      </dd>
     </div>
   );
 }
@@ -189,9 +240,9 @@ export default function DashboardPage() {
             role="alert"
             className="rounded-2xl border border-red-200 bg-red-50 px-5 py-4 text-sm font-medium text-red-700"
           >
-            Your account is blocked. You can view your dashboard, but you
-            cannot create donation requests or use donor actions. Please
-            contact the administrator for help.
+            Your account is blocked. You can view your dashboard, but you cannot
+            create donation requests or use donor actions. Please contact the
+            administrator for help.
           </p>
         )}
 
@@ -201,8 +252,8 @@ export default function DashboardPage() {
             Welcome back, {firstName}!
           </h1>
           <p className="mt-2 max-w-2xl text-sm text-red-50 sm:text-base">
-            One donation can save up to three lives. Thank you for being a
-            hero — create a request when you or someone you know needs blood.
+            One donation can save up to three lives. Thank you for being a hero
+            — create a request when you or someone you know needs blood.
           </p>
           <div className="mt-5">
             {isBlocked ? (
@@ -215,7 +266,10 @@ export default function DashboardPage() {
                 Create Donation Request
               </button>
             ) : (
-              <Link href="/donation-requests/create" className={createRequestButtonClass}>
+              <Link
+                href="/donation-requests/create"
+                className={createRequestButtonClass}
+              >
                 Create Donation Request
               </Link>
             )}
@@ -227,11 +281,24 @@ export default function DashboardPage() {
           {/* Profile summary card (display only — role/status cannot be changed here) */}
           <section className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm">
             <div className="flex items-center gap-4">
-              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-red-600 text-xl font-bold text-white">
-                {userInitial}
-              </span>
+              <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-red-600 text-xl font-bold text-white">
+                {user.image ? (
+                  <Image
+                    src={user.image}
+                    alt={`${user.name}'s profile picture`}
+                    width={56}
+                    height={56}
+                    unoptimized
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  userInitial
+                )}
+              </div>
               <div className="min-w-0">
-                <h2 className="truncate text-lg font-bold text-zinc-900">{user.name}</h2>
+                <h2 className="truncate text-lg font-bold text-zinc-900">
+                  {user.name}
+                </h2>
                 <p className="mt-1 inline-block rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-semibold text-red-700">
                   {user.role ? capitalize(user.role) : "Not provided"}
                 </p>
@@ -240,8 +307,12 @@ export default function DashboardPage() {
 
             <dl className="mt-4 divide-y divide-zinc-100">
               <ProfileRow label="Email">{showValue(user.email)}</ProfileRow>
-              <ProfileRow label="Blood Group">{showValue(user.bloodGroup)}</ProfileRow>
-              <ProfileRow label="District">{showValue(user.district)}</ProfileRow>
+              <ProfileRow label="Blood Group">
+                {showValue(user.bloodGroup)}
+              </ProfileRow>
+              <ProfileRow label="District">
+                {showValue(user.district)}
+              </ProfileRow>
               <ProfileRow label="Upazila">{showValue(user.upazila)}</ProfileRow>
               <ProfileRow label="Role">
                 {user.role ? capitalize(user.role) : "Not provided"}
@@ -285,9 +356,9 @@ export default function DashboardPage() {
               />
             </div>
             <p className="mt-3 text-center text-xs text-zinc-400">
-              These numbers are currently 0 because the donation request
-              backend is not connected yet. They will update automatically
-              once it is built.
+              These numbers are currently 0 because the donation request backend
+              is not connected yet. They will update automatically once it is
+              built.
             </p>
           </section>
         </div>
@@ -295,7 +366,9 @@ export default function DashboardPage() {
         {/* 4. Recent donation requests */}
         <section className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-lg font-bold text-zinc-900">Recent Donation Requests</h2>
+            <h2 className="text-lg font-bold text-zinc-900">
+              Recent Donation Requests
+            </h2>
             <Link
               href="/dashboard/my-requests"
               className="text-sm font-semibold text-red-600 hover:underline"
@@ -311,7 +384,9 @@ export default function DashboardPage() {
                 <DropletIcon />
               </span>
             </span>
-            <h3 className="mt-4 font-semibold text-zinc-900">No donation requests yet</h3>
+            <h3 className="mt-4 font-semibold text-zinc-900">
+              No donation requests yet
+            </h3>
             <p className="mt-1 max-w-md text-sm text-zinc-500">
               When you create a donation request, your latest requests will
               appear here. You can also see all of them on the My Donation
@@ -341,7 +416,9 @@ export default function DashboardPage() {
 
         {/* 5. Quick actions */}
         <section>
-          <h2 className="mb-4 text-lg font-bold text-zinc-900">Quick Actions</h2>
+          <h2 className="mb-4 text-lg font-bold text-zinc-900">
+            Quick Actions
+          </h2>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <QuickAction
               title="Find Donors"

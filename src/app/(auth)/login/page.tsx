@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { signIn } from "@/app/lib/auth-client";
+import PasswordInput from "@/components/shared/password-input";
 
 // Shared Tailwind classes so every input looks the same
 const inputClass =
@@ -103,20 +104,14 @@ export default function LoginPage() {
             />
           </div>
 
-          <div>
-            <label htmlFor="password" className={labelClass}>
-              Password
-            </label>
-            <input
-              id="password"
-              type="password"
-              autoComplete="current-password"
-              placeholder="Your password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              className={inputClass}
-            />
-          </div>
+          <PasswordInput
+            id="password"
+            label="Password"
+            autoComplete="current-password"
+            placeholder="Your password"
+            value={password}
+            onChange={setPassword}
+          />
 
           <button
             type="submit"
