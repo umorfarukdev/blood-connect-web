@@ -1,91 +1,104 @@
 import { NextResponse } from "next/server";
 
-// This Route Handler runs only on the server, so IMGBB_API_KEY stays
-// secret here and is never sent to the browser.
+const ALLOWED_IMAGE_TYPES = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+];
 
-const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024; // 5 MB
 
-type ImgbbResponse = {
-  data?: {
-    // Direct image link (ends with .jpg/.png/.webp) — this is what we show
-    url?: string;
-    display_url?: string;
-  };
-};
+function getString(value: unknown): string | undefined {
+  return typeof value === "string" && value.length > 0 ? value : undefined;
+}
 
 export async function POST(request: Request) {
-  let formData: FormData;
   try {
-    formData = await request.formData();
-  } catch {
-    return NextResponse.json(
-      { error: "Invalid upload request." },
-      { status: 400 },
-    );
-  }
+    const formData = await request.formData();
+    const file = formData.get("image");
 
-  const file = formData.get("image");
+    // Validate file
+    if (!(file instanceof File)) {
+      return NextResponse.json(
+        { error: "Please select an image." },
+        { status: 400 },
+      );
+    }
 
-  // --- Validate the file on the server (never trust the browser only) ---
-  if (!(file instanceof File)) {
-    return NextResponse.json(
-      { error: "Please select an image to upload." },
-      { status: 400 },
-    );
-  }
-  if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
-    return NextResponse.json(
-      { error: "Only JPEG, PNG, and WebP images are allowed." },
-      { status: 400 },
-    );
-  }
-  if (file.size === 0) {
-    return NextResponse.json(
-      { error: "The selected image is empty." },
-      { status: 400 },
-    );
-  }
-  if (file.size > MAX_IMAGE_SIZE) {
-    return NextResponse.json(
-      { error: "Image must be 5 MB or smaller." },
-      { status: 400 },
-    );
-  }
+    if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+      return NextResponse.json(
+        { error: "Only JPEG, PNG, and WebP are allowed." },
+        { status: 400 },
+      );
+    }
 
-  const apiKey = process.env.IMGBB_API_KEY;
-  if (!apiKey) {
-    return NextResponse.json(
-      { error: "Image upload is not configured on the server." },
-      { status: 500 },
-    );
-  }
+    if (file.size === 0) {
+      return NextResponse.json(
+        { error: "Image file is empty." },
+        { status: 400 },
+      );
+    }
 
-  // --- Forward the image to ImageBB (server-side only) ---
-  const imageBbForm = new FormData();
-  imageBbForm.append("image", file);
+    if (file.size > MAX_IMAGE_SIZE) {
+      return NextResponse.json(
+        { error: "Image must be 5 MB or smaller." },
+        { status: 400 },
+      );
+    }
 
-  try {
-    const response = await fetch(
+    // ImgBB API key is server-only — it never reaches the browser
+    const apiKey = process.env.IMGBB_API_KEY;
+    if (!apiKey) {
+      return NextResponse.json(
+        { error: "ImgBB is not configured." },
+        { status: 500 },
+      );
+    }
+
+    // Upload to ImgBB (its API accepts the file in a form field named "image")
+    const uploadData = new FormData();
+    uploadData.set("image", file);
+
+    const uploadResponse = await fetch(
       `https://api.imgbb.com/1/upload?key=${encodeURIComponent(apiKey)}`,
-      { method: "POST", body: imageBbForm },
+      { method: "POST", body: uploadData },
     );
 
-    const data = (await response.json().catch(() => null)) as ImgbbResponse | null;
-    // Prefer the direct image URL so the avatar image itself is shown,
-    // not an ImageBB page link.
-    const url = data?.data?.url || data?.data?.display_url;
+    const payload: unknown = await uploadResponse.json();
 
-    if (!response.ok || !url) {
+    let url: string | undefined;
+    if (
+      typeof payload === "object" &&
+      payload !== null &&
+      "success" in payload &&
+      payload.success === true &&
+      "data" in payload &&
+      typeof payload.data === "object" &&
+      payload.data !== null &&
+      "url" in payload.data
+    ) {
+      url =
+        getString(payload.data.url) ??
+        ("display_url" in payload.data
+          ? getString(payload.data.display_url)
+          : undefined);
+    }
+
+    if (!uploadResponse.ok || !url) {
       return NextResponse.json(
         { error: "Image upload failed. Please try again." },
         { status: 502 },
       );
     }
 
-    // Return only the uploaded image URL — nothing else is stored in MongoDB.
-    return NextResponse.json({ url });
-  } catch {
+    // Return the direct HTTPS image URL
+    return NextResponse.json({
+      success: true,
+      url,
+    });
+  } catch (error) {
+    console.error("ImgBB avatar upload error:", error);
+
     return NextResponse.json(
       { error: "Image upload failed. Please try again." },
       { status: 502 },
