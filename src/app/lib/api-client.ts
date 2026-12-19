@@ -39,9 +39,48 @@ export interface CreateDonationRequestPayload {
   requestMessage: string;
 }
 
-interface ApiResponseBody {
+export type DonationRequestStatus = "pending" | "inprogress" | "done" | "canceled";
+
+/** One donation request as returned by the API (ids and dates as strings). */
+export interface DonationRequest {
+  _id: string;
+  requesterId: string;
+  requesterName: string;
+  requesterEmail: string;
+  recipientName: string;
+  bloodGroup: BloodGroup;
+  district: string;
+  upazila: string;
+  hospitalName: string;
+  fullAddress: string;
+  /** YYYY-MM-DD */
+  donationDate: string;
+  /** HH:mm (24-hour) */
+  donationTime: string;
+  requestMessage: string;
+  status: DonationRequestStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Editable fields for PATCH. Identity fields are never sent (server strips them). */
+export interface UpdateDonationRequestPayload {
+  recipientName?: string;
+  bloodGroup?: BloodGroup;
+  district?: string;
+  upazila?: string;
+  hospitalName?: string;
+  fullAddress?: string;
+  donationDate?: string;
+  donationTime?: string;
+  requestMessage?: string;
+  status?: DonationRequestStatus;
+}
+
+interface ApiResponseBody<T> {
   success?: boolean;
   message?: string;
+  data?: T;
   errors?: Record<string, string>;
 }
 
@@ -56,29 +95,97 @@ export class ApiError extends Error {
   }
 }
 
-/** Creates a donation request through POST /api/v1/donation-requests. */
-export async function createDonationRequest(
-  payload: CreateDonationRequestPayload,
-): Promise<void> {
+/** One API call: returns the response `data`, or throws an ApiError with a friendly message. */
+async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(`${API_BASE_URL}/donation-requests`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
+    response = await fetch(`${API_BASE_URL}${path}`, init);
   } catch {
     throw new ApiError(
       "Could not reach the server. Please make sure the API is running, then try again.",
     );
   }
 
-  const body = (await response.json().catch(() => null)) as ApiResponseBody | null;
+  const body = (await response.json().catch(() => null)) as ApiResponseBody<T> | null;
 
   if (!response.ok) {
     throw new ApiError(
-      body?.message ?? "Failed to create the donation request. Please try again.",
+      body?.message ?? "The server returned an error. Please try again.",
       body?.errors,
     );
   }
+
+  if (body?.data === undefined) {
+    throw new ApiError("Unexpected response from the server. Please try again.");
+  }
+  return body.data;
+}
+
+/** Creates a donation request through POST /api/v1/donation-requests. */
+export async function createDonationRequest(
+  payload: CreateDonationRequestPayload,
+): Promise<void> {
+  await apiFetch<unknown>("/donation-requests", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+/**
+ * Gets the signed-in user's requests through GET /api/v1/donation-requests/my-requests.
+ * Pre-JWT the API filters by requesterId; after JWT it will use the token user.
+ */
+export async function getMyDonationRequests(
+  requesterId: string,
+): Promise<DonationRequest[]> {
+  const data = await apiFetch<unknown>(
+    `/donation-requests/my-requests?requesterId=${encodeURIComponent(requesterId)}&limit=100`,
+  );
+  return Array.isArray(data) ? data : [];
+}
+
+/** Updates one request through PATCH /api/v1/donation-requests/:id. */
+export async function updateDonationRequest(
+  id: string,
+  payload: UpdateDonationRequestPayload,
+): Promise<DonationRequest> {
+  return apiFetch<DonationRequest>(`/donation-requests/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+/** Optional filters for the public listing. Empty values mean "no filter". */
+export interface PublicDonationRequestFilters {
+  bloodGroup?: BloodGroup | "";
+  district?: string;
+  upazila?: string;
+}
+
+/**
+ * Gets pending requests for the public page through
+ * GET /api/v1/donation-requests?status=pending&...
+ * The backend already supports bloodGroup/district/upazila filters
+ * (district/upazila are exact matches on the server).
+ */
+export async function getPublicDonationRequests(
+  filters: PublicDonationRequestFilters = {},
+): Promise<DonationRequest[]> {
+  const params = new URLSearchParams({ status: "pending", limit: "100" });
+  if (filters.bloodGroup) {
+    params.set("bloodGroup", filters.bloodGroup);
+  }
+  const district = filters.district?.trim();
+  if (district) {
+    params.set("district", district);
+  }
+  const upazila = filters.upazila?.trim();
+  if (upazila) {
+    params.set("upazila", upazila);
+  }
+
+  const data = await apiFetch<unknown>(`/donation-requests?${params.toString()}`);
+  return Array.isArray(data) ? data : [];
 }
