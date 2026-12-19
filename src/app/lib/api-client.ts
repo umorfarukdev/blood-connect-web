@@ -189,3 +189,44 @@ export async function getPublicDonationRequests(
   const data = await apiFetch<unknown>(`/donation-requests?${params.toString()}`);
   return Array.isArray(data) ? data : [];
 }
+
+/** One active donor as returned by the public donor search (safe fields only). */
+export interface Donor {
+  id: string;
+  name: string;
+  bloodGroup: BloodGroup;
+  district: string;
+  upazila: string;
+}
+
+/** Optional filters for donor search. Empty values mean "no filter". */
+export interface PublicDonorFilters {
+  bloodGroup?: BloodGroup | "";
+  district?: string;
+  upazila?: string;
+}
+
+/**
+ * Gets active donors through GET /api/v1/donors?bloodGroup=&district=&upazila=
+ * The API returns only public fields (name, bloodGroup, district, upazila)
+ * and only donors with status "active" — no email or account data.
+ */
+export async function getPublicDonors(
+  filters: PublicDonorFilters = {},
+): Promise<Donor[]> {
+  const params = new URLSearchParams({ limit: "100" });
+  if (filters.bloodGroup) {
+    params.set("bloodGroup", filters.bloodGroup);
+  }
+  const district = filters.district?.trim();
+  if (district) {
+    params.set("district", district);
+  }
+  const upazila = filters.upazila?.trim();
+  if (upazila) {
+    params.set("upazila", upazila);
+  }
+
+  const data = await apiFetch<unknown>(`/donors?${params.toString()}`);
+  return Array.isArray(data) ? data : [];
+}
