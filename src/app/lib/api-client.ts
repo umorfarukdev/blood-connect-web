@@ -262,6 +262,43 @@ export interface Donor {
   upazila: string;
 }
 
+/** Real counts from the public API (used on the homepage stats section). */
+export interface PublicStats {
+  pendingRequests: number;
+  activeDonors: number;
+}
+
+/**
+ * Fetches real totals from existing public endpoints.
+ * Returns null when the API is unreachable so the UI can show a safe fallback.
+ */
+export async function getPublicStats(): Promise<PublicStats | null> {
+  try {
+    const [reqRes, donorRes] = await Promise.all([
+      fetch(`${API_BASE_URL}/donation-requests?status=pending&limit=1&page=1`),
+      fetch(`${API_BASE_URL}/donors?limit=1&page=1`),
+    ]);
+
+    const reqBody = (await reqRes.json().catch(() => null)) as
+      | { meta?: { total?: number } }
+      | null;
+    const donorBody = (await donorRes.json().catch(() => null)) as
+      | { meta?: { total?: number } }
+      | null;
+
+    if (!reqRes.ok || !donorRes.ok) return null;
+
+    return {
+      pendingRequests:
+        typeof reqBody?.meta?.total === "number" ? reqBody.meta.total : 0,
+      activeDonors:
+        typeof donorBody?.meta?.total === "number" ? donorBody.meta.total : 0,
+    };
+  } catch {
+    return null;
+  }
+}
+
 /** Optional filters for donor search. Empty values mean "no filter". */
 export interface PublicDonorFilters {
   bloodGroup?: BloodGroup | "";
@@ -292,4 +329,20 @@ export async function getPublicDonors(
 
   const data = await apiFetch<unknown>(`/donors?${params.toString()}`);
   return Array.isArray(data) ? data : [];
+}
+
+/**
+ * Updates the authenticated user's profile fields.
+ * PATCH /api/v1/profile
+ * Fields: name, bloodGroup, district, upazila (email is permanently read-only)
+ */
+export async function updateProfile(
+  userId: string,
+  payload: { name?: string; bloodGroup?: string; district?: string; upazila?: string },
+): Promise<void> {
+  await apiFetch<unknown>("/profile", {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ userId, ...payload }),
+  });
 }

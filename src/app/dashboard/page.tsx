@@ -141,45 +141,6 @@ function ProfileRow({
   );
 }
 
-function QuickAction({
-  title,
-  description,
-  href,
-  disabled = false,
-}: {
-  title: string;
-  description: string;
-  href: string;
-  disabled?: boolean;
-}) {
-  const content = (
-    <>
-      <p className="font-semibold text-zinc-900">{title}</p>
-      <p className="mt-1 text-sm text-zinc-500">{description}</p>
-      <p className="mt-3 text-sm font-semibold text-red-600">
-        {disabled ? "Not available for blocked accounts" : "Open page →"}
-      </p>
-    </>
-  );
-
-  if (disabled) {
-    return (
-      <div className="cursor-not-allowed rounded-2xl border border-zinc-200 bg-white p-5 opacity-60 shadow-sm">
-        {content}
-      </div>
-    );
-  }
-
-  return (
-    <Link
-      href={href}
-      className="block rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm transition hover:border-red-300 hover:shadow"
-    >
-      {content}
-    </Link>
-  );
-}
-
 // Show "Not provided" when an optional profile field is empty
 function showValue(value: string | null | undefined): string {
   return value?.trim() ? value : "Not provided";
@@ -218,25 +179,24 @@ export default function DashboardPage() {
   const firstName = user.name.trim().split(" ")[0] || "Donor";
   const userInitial = (user.name.trim().charAt(0) || "U").toUpperCase();
 
-  // Blocked users can view the dashboard, but cannot use donor actions
+  const role = user?.role
+    ?.split(",")
+    .map((r) => r.trim().toLowerCase())
+    .find((r) => r === "admin" || r === "volunteer" || r === "donor") || "";
+  const isAdmin = role === "admin";
+  const isVolunteer = role === "volunteer";
   const isBlocked = user.status?.toLowerCase() === "blocked";
 
-  // Admins also get a link to the Admin Plugin user list (UX only — the
-  // server still enforces admin-only access on every listUsers call)
-  const isAdmin = String(user.role ?? "")
-    .split(",")
-    .map((role) => role.trim().toLowerCase())
-    .includes("admin");
   const isActive = user.status?.toLowerCase() === "active";
 
   const statusBadgeClass = isBlocked
     ? "bg-red-50 text-red-700"
     : isActive
-      ? "bg-green-50 text-green-700"
-      : "bg-zinc-100 text-zinc-600";
+    ? "bg-green-50 text-green-700"
+    : "bg-zinc-100 text-zinc-600";
 
   const createRequestButtonClass =
-    "inline-block rounded-lg bg-white px-5 py-2.5 text-sm font-semibold text-red-700 shadow-sm transition hover:bg-red-50";
+    "inline-block rounded-lg bg-white px-5 py-2.5 text-sm font-semibold text-red-700 shadow-sm transition:hover:bg-red-50";
 
   return (
     <main className="min-h-screen bg-red-50/60">
@@ -286,6 +246,14 @@ export default function DashboardPage() {
                 className="inline-block rounded-lg border border-white px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-white/10"
               >
                 Manage Users
+              </Link>
+            )}
+            {isVolunteer && (
+              <Link
+                href="/dashboard/all-blood-donation-request"
+                className="inline-block rounded-lg border border-white px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-white/10"
+              >
+                All Donation Requests →
               </Link>
             )}
           </div>
@@ -420,7 +388,7 @@ export default function DashboardPage() {
               ) : (
                 <Link
                   href="/donation-requests/create"
-                  className="inline-block rounded-lg bg-red-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-red-700"
+                  className="inline-block rounded-lg bg-red-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition:hover:bg-red-700"
                 >
                   Create Donation Request
                 </Link>
@@ -460,5 +428,60 @@ export default function DashboardPage() {
         </section>
       </div>
     </main>
+  );
+}
+
+// Reuse existing helpers from the original file
+
+function errorMessage(err: unknown, fallback: string): string {
+  return err instanceof Error ? err.message : fallback;
+}
+
+function DetailRow({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="grid grid-cols-[130px_1fr] gap-2 sm:grid-cols-[160px_1fr]">
+      <dt className="font-medium text-zinc-500 dark:text-zinc-400">{label}</dt>
+      <dd className="text-zinc-800 dark:text-zinc-100">{value}</dd>
+    </div>
+  );
+}
+
+// Reuse existing component definitions
+function QuickAction({
+  title,
+  description,
+  href,
+  disabled = false,
+}: {
+  title: string;
+  description: string;
+  href: string;
+  disabled?: boolean;
+}) {
+  const content = (
+    <>
+      <p className="font-semibold text-zinc-900">{title}</p>
+      <p className="mt-1 text-sm text-zinc-500">{description}</p>
+      <p className="mt-3 text-sm font-semibold text-red-600">
+        {disabled ? "Not available for blocked accounts" : "Open page →"}
+      </p>
+    </>
+  );
+
+  if (disabled) {
+    return (
+      <div className="cursor-not-allowed rounded-2xl border border-zinc-200 bg-white p-5 opacity-60 shadow-sm">
+        {content}
+      </div>
+    );
+  }
+
+  return (
+    <Link
+      href={href}
+      className="block rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm transition:hover:border-red-300 hover:shadow"
+    >
+      {content}
+    </Link>
   );
 }

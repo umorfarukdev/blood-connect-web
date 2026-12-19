@@ -102,6 +102,14 @@ export default function AdminAllDonationRequestsPage() {
   const userId = user?.id ?? "";
   const isBlocked = user?.status?.toLowerCase() === "blocked";
 
+  // Role detection
+  const role = user?.role
+    ?.split(",")
+    .map((r) => r.trim().toLowerCase())
+    .find((r) => r === "admin" || r === "volunteer" || r === "donor") || "";
+  const isAdmin = role === "admin";
+  const isVolunteer = role === "volunteer";
+
   useEffect(() => {
     if (!isPending && !session) {
       router.replace("/login");
@@ -530,7 +538,7 @@ export default function AdminAllDonationRequestsPage() {
 
         <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {list?.items.map((req) => {
-            const canModify = req.status === "pending";
+            const canModify = isAdmin || isVolunteer ? req.status === "pending" : false;
             const isBusy = statusUpdateId === req._id;
             return (
               <article

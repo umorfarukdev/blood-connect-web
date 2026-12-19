@@ -1,20 +1,18 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { signOut, useSession } from "@/app/lib/auth-client";
-import Image from "next/image";
 
-// Main menu links (pages will be built in later steps)
 const navLinks = [
   { label: "Home", href: "/" },
-  { label: "Find Donors", href: "/find-donors" },
   { label: "Donation Requests", href: "/donation-requests" },
-  { label: "About Us", href: "/about" },
+  { label: "Search Donors", href: "/find-donors" },
+  { label: "Funding", href: "/funding" },
 ];
 
-// Small blood-drop icon (inline SVG, no icon package installed)
 function BloodDropIcon() {
   return (
     <svg
@@ -35,16 +33,7 @@ function BloodDropIcon() {
 
 function MenuIcon() {
   return (
-    <svg
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      aria-hidden="true"
-    >
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
       <line x1="4" x2="20" y1="6" y2="6" />
       <line x1="4" x2="20" y1="12" y2="12" />
       <line x1="4" x2="20" y1="18" y2="18" />
@@ -54,18 +43,17 @@ function MenuIcon() {
 
 function CloseIcon() {
   return (
-    <svg
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      aria-hidden="true"
-    >
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
       <path d="M18 6 6 18" />
       <path d="m6 6 12 12" />
+    </svg>
+  );
+}
+
+function ChevronDownIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="m6 9 6 6 6-6" />
     </svg>
   );
 }
@@ -73,31 +61,54 @@ function CloseIcon() {
 export default function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
-
-  // Better Auth session: tells us if a user is logged in
   const { data: session, isPending } = useSession();
   const user = session?.user;
 
-  // Mobile menu open/close state
   const [isOpen, setIsOpen] = useState(false);
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
 
   function isActive(href: string) {
     if (href === "/") return pathname === "/";
     return pathname.startsWith(href);
   }
 
+  // Close avatar dropdown on outside click or Escape.
+  useEffect(() => {
+    function handlePointerDown(event: MouseEvent) {
+      if (
+        dropdownRef.current &&
+        !dropdownRef.current.contains(event.target as Node)
+      ) {
+        setIsDropdownOpen(false);
+      }
+    }
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setIsDropdownOpen(false);
+        setIsOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, []);
+
   async function handleLogout() {
     setIsOpen(false);
+    setIsDropdownOpen(false);
     try {
       await signOut();
     } catch {
-      // Ignore logout errors and leave the page anyway
+      // Ignore logout errors and leave the page anyway.
     }
     router.push("/");
     router.refresh();
   }
 
-  // First letter of the user name, used as avatar text
   const userInitial = (user?.name?.trim().charAt(0) || "U").toUpperCase();
 
   const linkClass = (href: string) =>
@@ -106,14 +117,9 @@ export default function Navbar() {
     }`;
 
   return (
-    <header className="sticky top-0 z-50 border-b border-zinc-200 bg-white/95 shadow-sm backdrop-blur">
+    <header className="sticky top-0 z-50 border-b border-zinc-200/80 bg-white/95 shadow-sm backdrop-blur">
       <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        {/* Logo */}
-        <Link
-          href="/"
-          className="flex items-center gap-2"
-          aria-label="BloodConnect home"
-        >
+        <Link href="/" className="flex items-center gap-2" aria-label="BloodConnect home">
           <span className="flex h-9 w-9 items-center justify-center rounded-full bg-red-600 text-white shadow-sm">
             <BloodDropIcon />
           </span>
@@ -122,60 +128,85 @@ export default function Navbar() {
           </span>
         </Link>
 
-        {/* Desktop menu links */}
-        <nav className="hidden items-center gap-8 md:flex" aria-label="Main">
+        <nav className="hidden items-center gap-7 md:flex" aria-label="Main">
           {navLinks.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              className={linkClass(link.href)}
-            >
+            <Link key={link.href} href={link.href} className={linkClass(link.href)}>
               {link.label}
             </Link>
           ))}
         </nav>
 
-        {/* Desktop auth area */}
         <div className="hidden items-center gap-3 md:flex">
           {isPending ? (
-            // Placeholder while the session is loading (avoids button flash)
-            <span
-              className="h-9 w-28 animate-pulse rounded-lg bg-zinc-100"
-              aria-hidden="true"
-            />
+            <span className="h-9 w-28 animate-pulse rounded-lg bg-zinc-100" aria-hidden="true" />
           ) : user ? (
-            <>
-              <div
-                className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-red-100 text-sm font-bold text-red-700"
-                title={user.name}
-              >
-                {user.image ? (
-                  <Image
-                    src={user.image}
-                    alt={user.name}
-                    width={36}
-                    height={36}
-                    unoptimized
-                    className="h-9 w-9 rounded-full object-cover"
-                  />
-                ) : (
-                  userInitial
-                )}
-              </div>
-              <Link
-                href="/dashboard"
-                className="rounded-lg border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-700 transition hover:border-red-600 hover:text-red-600"
-              >
-                Dashboard
-              </Link>
+            <div className="relative" ref={dropdownRef}>
               <button
                 type="button"
-                onClick={handleLogout}
-                className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-red-700"
+                onClick={() => setIsDropdownOpen((v) => !v)}
+                aria-haspopup="menu"
+                aria-expanded={isDropdownOpen}
+                className="flex items-center gap-2 rounded-full border border-zinc-200 bg-white py-1 pl-1 pr-3 transition hover:border-red-200 hover:bg-red-50/40"
               >
-                Logout
+                <span className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-red-100 text-sm font-bold text-red-700">
+                  {user.image ? (
+                    <Image
+                      src={user.image}
+                      alt={user.name}
+                      width={32}
+                      height={32}
+                      unoptimized
+                      className="h-8 w-8 rounded-full object-cover"
+                    />
+                  ) : (
+                    userInitial
+                  )}
+                </span>
+                <span className="max-w-[120px] truncate text-sm font-medium text-zinc-700">
+                  {user.name.split(" ")[0] || "Account"}
+                </span>
+                <span className={`text-zinc-500 transition ${isDropdownOpen ? "rotate-180" : ""}`}>
+                  <ChevronDownIcon />
+                </span>
               </button>
-            </>
+
+              {isDropdownOpen && (
+                <div
+                  role="menu"
+                  aria-label="User menu"
+                  className="absolute right-0 mt-2 w-56 rounded-xl border border-zinc-200 bg-white p-2 shadow-lg"
+                >
+                  <div className="border-b border-zinc-100 px-3 py-2">
+                    <p className="truncate text-sm font-semibold text-zinc-900">{user.name}</p>
+                    <p className="truncate text-xs text-zinc-500">{user.email}</p>
+                  </div>
+                  <Link
+                    href="/dashboard"
+                    role="menuitem"
+                    onClick={() => setIsDropdownOpen(false)}
+                    className="mt-1 block rounded-lg px-3 py-2 text-sm font-medium text-zinc-700 transition hover:bg-red-50 hover:text-red-600"
+                  >
+                    Dashboard
+                  </Link>
+                  <Link
+                    href="/dashboard/profile"
+                    role="menuitem"
+                    onClick={() => setIsDropdownOpen(false)}
+                    className="block rounded-lg px-3 py-2 text-sm font-medium text-zinc-700 transition hover:bg-red-50 hover:text-red-600"
+                  >
+                    Profile
+                  </Link>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={handleLogout}
+                    className="mt-1 block w-full rounded-lg px-3 py-2 text-left text-sm font-medium text-red-600 transition hover:bg-red-50"
+                  >
+                    Logout
+                  </button>
+                </div>
+              )}
+            </div>
           ) : (
             <>
               <Link
@@ -194,10 +225,9 @@ export default function Navbar() {
           )}
         </div>
 
-        {/* Mobile hamburger button */}
         <button
           type="button"
-          onClick={() => setIsOpen(!isOpen)}
+          onClick={() => setIsOpen((v) => !v)}
           aria-expanded={isOpen}
           aria-label="Toggle menu"
           className="rounded-lg p-2 text-zinc-700 transition hover:bg-zinc-100 md:hidden"
@@ -206,18 +236,14 @@ export default function Navbar() {
         </button>
       </div>
 
-      {/* Mobile menu panel (smooth open/close animation) */}
       <div
         className={`overflow-hidden transition-all duration-300 md:hidden ${
           isOpen
-            ? "visible max-h-[480px] opacity-100"
+            ? "visible max-h-[560px] opacity-100"
             : "pointer-events-none invisible max-h-0 opacity-0"
         }`}
       >
-        <nav
-          className="space-y-1 border-t border-zinc-100 px-4 py-4"
-          aria-label="Mobile"
-        >
+        <nav className="space-y-1 border-t border-zinc-100 px-4 py-4" aria-label="Mobile">
           {navLinks.map((link) => (
             <Link
               key={link.href}
@@ -233,12 +259,11 @@ export default function Navbar() {
             </Link>
           ))}
 
-          {/* Mobile auth area */}
           {!isPending && (
             <div className="flex flex-col gap-2 border-t border-zinc-100 pt-4">
               {user ? (
                 <>
-                  <div className="flex items-center gap-3 px-3">
+                  <div className="flex items-center gap-3 px-3 py-1">
                     <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-red-100 text-sm font-bold text-red-700">
                       {user.image ? (
                         <Image
@@ -253,9 +278,10 @@ export default function Navbar() {
                         userInitial
                       )}
                     </div>
-                    <span className="truncate text-sm font-medium text-zinc-700">
-                      {user.name}
-                    </span>
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium text-zinc-800">{user.name}</p>
+                      <p className="truncate text-xs text-zinc-500">{user.email}</p>
+                    </div>
                   </div>
                   <Link
                     href="/dashboard"
@@ -263,6 +289,13 @@ export default function Navbar() {
                     className="rounded-lg border border-zinc-300 px-4 py-2.5 text-center text-sm font-semibold text-zinc-700 transition hover:border-red-600 hover:text-red-600"
                   >
                     Dashboard
+                  </Link>
+                  <Link
+                    href="/dashboard/profile"
+                    onClick={() => setIsOpen(false)}
+                    className="rounded-lg border border-zinc-300 px-4 py-2.5 text-center text-sm font-semibold text-zinc-700 transition hover:border-red-600 hover:text-red-600"
+                  >
+                    Profile
                   </Link>
                   <button
                     type="button"
