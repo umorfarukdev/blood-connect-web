@@ -164,6 +164,16 @@ export interface PublicDonationRequestFilters {
   upazila?: string;
 }
 
+/** Optional filters for the admin listing. Empty values mean "no filter". */
+export interface AdminDonationRequestFilters {
+  status: "pending" | "inprogress" | "done" | "canceled" | "";
+  bloodGroup: BloodGroup | "";
+  district: string;
+  upazila: string;
+  page?: number;
+  limit?: number;
+}
+
 /**
  * Gets pending requests for the public page through
  * GET /api/v1/donation-requests?status=pending&...
@@ -188,6 +198,59 @@ export async function getPublicDonationRequests(
 
   const data = await apiFetch<unknown>(`/donation-requests?${params.toString()}`);
   return Array.isArray(data) ? data : [];
+}
+
+/** Pagination metadata returned by the admin donation-requests list API. */
+export interface AdminDonationRequestListMeta {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
+
+/** Full result returned by the admin donation-requests list API. */
+export interface AdminDonationRequestListResult {
+  items: DonationRequest[];
+  meta: AdminDonationRequestListMeta;
+}
+
+/**
+ * Gets all donation requests with optional filters and pagination.
+ * Admins can view all requests regardless of requester; filters
+ * include status, bloodGroup, district, upazila, page, limit.
+ */
+export async function getAllDonationRequests(
+  filters: AdminDonationRequestFilters = {
+    status: "",
+    bloodGroup: "",
+    district: "",
+    upazila: "",
+    page: 1,
+    limit: 10,
+  },
+): Promise<AdminDonationRequestListResult> {
+  const params = new URLSearchParams({ limit: String(filters.limit ?? 10) });
+  if (filters.status) {
+    params.set("status", filters.status);
+  }
+  if (filters.bloodGroup) {
+    params.set("bloodGroup", filters.bloodGroup);
+  }
+  const district = filters.district?.trim();
+  if (district) {
+    params.set("district", district);
+  }
+  const upazila = filters.upazila?.trim();
+  if (upazila) {
+    params.set("upazila", upazila);
+  }
+  const page = filters.page ?? 1;
+  params.set("page", String(page));
+
+  const result = await apiFetch<AdminDonationRequestListResult>(
+    `/donation-requests?${params.toString()}`,
+  );
+  return result;
 }
 
 /** One active donor as returned by the public donor search (safe fields only). */
