@@ -220,6 +220,13 @@ export default function DashboardPage() {
 
   // Blocked users can view the dashboard, but cannot use donor actions
   const isBlocked = user.status?.toLowerCase() === "blocked";
+
+  // Admins also get a link to the Admin Plugin user list (UX only — the
+  // server still enforces admin-only access on every listUsers call)
+  const isAdmin = String(user.role ?? "")
+    .split(",")
+    .map((role) => role.trim().toLowerCase())
+    .includes("admin");
   const isActive = user.status?.toLowerCase() === "active";
 
   const statusBadgeClass = isBlocked
@@ -255,7 +262,7 @@ export default function DashboardPage() {
             One donation can save up to three lives. Thank you for being a hero
             — create a request when you or someone you know needs blood.
           </p>
-          <div className="mt-5">
+          <div className="mt-5 flex flex-wrap gap-3">
             {isBlocked ? (
               <button
                 type="button"
@@ -271,6 +278,14 @@ export default function DashboardPage() {
                 className={createRequestButtonClass}
               >
                 Create Donation Request
+              </Link>
+            )}
+            {isAdmin && (
+              <Link
+                href="/dashboard/users"
+                className="inline-block rounded-lg border border-white px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-white/10"
+              >
+                Manage Users
               </Link>
             )}
           </div>
