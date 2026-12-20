@@ -1,0 +1,3 @@
+src/app/dashboard/all-blood-donation-request/page.tsx(169,54): error TS2345: Argument of type '{ page: number; status: "" | "pending" | "inprogress" | "done" | "canceled"; bloodGroup: string; district: string; upazila: string; }' is not assignable to parameter of type 'AdminDonationRequestFilters'.
+  Types of property 'bloodGroup' are incompatible.
+    Type 'string' is not assignable to type '"" | BloodGroup'.

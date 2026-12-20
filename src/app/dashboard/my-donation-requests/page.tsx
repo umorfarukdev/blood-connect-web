@@ -93,6 +93,14 @@ export default function MyDonationRequestsPage() {
     };
   }, [user?.id]);
 
+  // Role detection
+  const role = user?.role
+    ?.split(",")
+    .map((r) => r.trim().toLowerCase())
+    .find((r) => r === "admin" || r === "volunteer" || r === "donor") || "";
+  const isAdmin = role === "admin";
+  const isVolunteer = role === "volunteer";
+
   const filtered = useMemo(() => {
     return filter === "all" ? requests : requests.filter((r) => r.status === filter);
   }, [requests, filter]);
@@ -217,8 +225,12 @@ export default function MyDonationRequestsPage() {
                                   <button type="button" disabled={isBusy || isBlocked} onClick={() => handleStatusUpdate(request, "canceled")} className="rounded-md bg-amber-500 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-amber-600 disabled:cursor-not-allowed disabled:opacity-60">Cancel</button>
                                 </>
                               )}
-                              <Link href={`/dashboard/donation-requests/edit/${request._id}`} className="rounded-md border border-zinc-300 px-2.5 py-1.5 text-xs font-semibold text-zinc-700 hover:border-red-600 hover:text-red-600">Edit</Link>
-                              <button type="button" disabled={isBusy || isBlocked} onClick={() => { setActionError(""); setActionSuccess(""); setConfirmDelete(request); }} className="rounded-md border border-red-200 px-2.5 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60">Delete</button>
+                              {!isVolunteer && (
+                                <>
+                                  <Link href={`/dashboard/donation-requests/edit/${request._id}`} className="rounded-md border border-zinc-300 px-2.5 py-1.5 text-xs font-semibold text-zinc-700 hover:border-red-600 hover:text-red-600">Edit</Link>
+                                  <button type="button" disabled={isBusy || isBlocked} onClick={() => { setActionError(""); setActionSuccess(""); setConfirmDelete(request); }} className="rounded-md border border-red-200 px-2.5 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60">Delete</button>
+                                </>
+                              )}
                               <Link href={`/dashboard/donation-requests/${request._id}`} className="rounded-md border border-zinc-300 px-2.5 py-1.5 text-xs font-semibold text-zinc-700 hover:border-red-600 hover:text-red-600">View</Link>
                             </div>
                           </td>

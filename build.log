@@ -1,0 +1,42 @@
+Γû▓ Next.js 16.5.3 (Turbopack)
+- Environments: .env
+Γ£ô Running next.config.ts took 21ms
+- Experiments (use with caution):
+  Γ£ô agentFeedback
+
+  Creating an optimized production build ...
+Γ£ô Compiled successfully in 765ms
+  Running TypeScript ...
+  Finished TypeScript in 2.1s ...
+  Collecting page data using 15 workers ...
+  Generating static pages using 15 workers (0/17) ...
+  Generating static pages using 15 workers (4/17) 
+  Generating static pages using 15 workers (8/17) 
+  Generating static pages using 15 workers (12/17) 
+Γ£ô Generating static pages using 15 workers (17/17) in 279ms
+  Finalizing page optimization ...
+
+Route (app)
+Γöî Γùï /
+Γö£ Γùï /_not-found
+Γö£ ╞Æ /api/auth/[...all]
+Γö£ ╞Æ /api/upload/avatar
+Γö£ Γùï /dashboard
+Γö£ Γùï /dashboard/all-blood-donation-request
+Γö£ ╞Æ /dashboard/donation-requests/[id]
+Γö£ ╞Æ /dashboard/donation-requests/edit/[id]
+Γö£ Γùï /dashboard/my-donation-requests
+Γö£ Γùï /dashboard/my-requests
+Γö£ Γùï /dashboard/profile
+Γö£ Γùï /dashboard/users
+Γö£ Γùï /donation-requests
+Γö£ Γùï /donation-requests/create
+Γö£ Γùï /find-donors
+Γö£ Γùï /funding
+Γö£ Γùï /login
+Γöö Γùï /register
+
+
+Γùï  (Static)   prerendered as static content
+╞Æ  (Dynamic)  server-rendered on demand
+
