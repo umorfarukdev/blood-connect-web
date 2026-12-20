@@ -59,6 +59,8 @@ export interface DonationRequest {
   donationTime: string;
   requestMessage: string;
   status: DonationRequestStatus;
+  donorName?: string;
+  donorEmail?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -75,6 +77,8 @@ export interface UpdateDonationRequestPayload {
   donationTime?: string;
   requestMessage?: string;
   status?: DonationRequestStatus;
+  donorName?: string;
+  donorEmail?: string;
 }
 
 interface ApiResponseBody<T> {
@@ -145,15 +149,61 @@ export async function getMyDonationRequests(
   return Array.isArray(data) ? data : [];
 }
 
+export interface MyDonationRequestsResult {
+  items: DonationRequest[];
+  meta: AdminDonationRequestListMeta;
+}
+
+/** Gets the signed-in user's requests with pagination (real API). */
+export async function getMyDonationRequestsPaged(
+  requesterId: string,
+  options: { page?: number; limit?: number } = {},
+): Promise<MyDonationRequestsResult> {
+  const params = new URLSearchParams({
+    requesterId,
+    page: String(options.page ?? 1),
+    limit: String(options.limit ?? 10),
+  });
+  const response = await fetch(`${API_BASE_URL}/donation-requests/my-requests?${params.toString()}`);
+  const body = (await response.json().catch(() => null)) as
+    | { data?: DonationRequest[]; meta?: AdminDonationRequestListMeta; message?: string }
+    | null;
+  if (!response.ok) {
+    throw new ApiError(body?.message ?? "Failed to load your requests.");
+  }
+  return {
+    items: Array.isArray(body?.data) ? body.data : [],
+    meta: body?.meta ?? { page: 1, limit: options.limit ?? 10, total: 0, totalPages: 0 },
+  };
+}
+
+/** Gets one donation request by id. */
+export async function getDonationRequestById(id: string): Promise<DonationRequest> {
+  return apiFetch<DonationRequest>(`/donation-requests/${encodeURIComponent(id)}`);
+}
+
 /** Updates one request through PATCH /api/v1/donation-requests/:id. */
 export async function updateDonationRequest(
   id: string,
   payload: UpdateDonationRequestPayload,
+  requesterId?: string,
 ): Promise<DonationRequest> {
-  return apiFetch<DonationRequest>(`/donation-requests/${encodeURIComponent(id)}`, {
+  const owner = requesterId ? `?requesterId=${encodeURIComponent(requesterId)}` : "";
+  return apiFetch<DonationRequest>(`/donation-requests/${encodeURIComponent(id)}${owner}`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
+  });
+}
+
+/** Deletes one request through DELETE /api/v1/donation-requests/:id. */
+export async function deleteDonationRequest(
+  id: string,
+  requesterId?: string,
+): Promise<void> {
+  const owner = requesterId ? `?requesterId=${encodeURIComponent(requesterId)}` : "";
+  await apiFetch<unknown>(`/donation-requests/${encodeURIComponent(id)}${owner}`, {
+    method: "DELETE",
   });
 }
 
