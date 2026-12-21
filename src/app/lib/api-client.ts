@@ -125,11 +125,14 @@ async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
   return body.data;
 }
 
-/** Creates a donation request through POST /api/v1/donation-requests. */
+/** Creates a donation request through POST /api/v1/donation-requests.
+ * `role` is the pre-JWT role query the backend uses to reject volunteers. */
 export async function createDonationRequest(
   payload: CreateDonationRequestPayload,
+  role?: string,
 ): Promise<void> {
-  await apiFetch<unknown>("/donation-requests", {
+  const query = role ? `?role=${encodeURIComponent(role)}` : "";
+  await apiFetch<unknown>(`/donation-requests${query}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),

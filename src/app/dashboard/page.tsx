@@ -223,11 +223,11 @@ export default function DashboardPage() {
               <button type="button" disabled title="Blocked accounts cannot create donation requests" className="inline-block cursor-not-allowed rounded-lg bg-white px-5 py-2.5 text-sm font-semibold text-red-700 opacity-60 shadow-sm">
                 Create Donation Request
               </button>
-            ) : (
+            ) : !isVolunteer ? (
               <Link href="/donation-requests/create" className="inline-block rounded-lg bg-white px-5 py-2.5 text-sm font-semibold text-red-700 shadow-sm transition hover:bg-red-50">
                 Create Donation Request
               </Link>
-            )}
+            ) : null}
             {isAdmin && (
               <Link href="/dashboard/users" className="inline-block rounded-lg border border-white px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-white/10">
                 Manage Users
@@ -373,7 +373,9 @@ export default function DashboardPage() {
           <h2 className="mb-4 text-lg font-bold text-zinc-900">Quick Actions</h2>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <QuickAction title="Find Donors" description="Search donors by blood group and location." href="/find-donors" />
-            <QuickAction title="Create Donation Request" description="Request blood for yourself or someone in need." href="/donation-requests/create" disabled={isBlocked} />
+            {!isVolunteer && (
+              <QuickAction title="Create Donation Request" description="Request blood for yourself or someone in need." href="/donation-requests/create" disabled={isBlocked} />
+            )}
             <QuickAction title="My Donation Requests" description="View and track all your requests." href="/dashboard/my-donation-requests" />
             <QuickAction title="My Profile" description="View your profile and account details." href="/dashboard/profile" />
           </div>

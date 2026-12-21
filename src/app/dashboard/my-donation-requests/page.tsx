@@ -147,7 +147,7 @@ export default function MyDonationRequestsPage() {
             <h1 className="text-2xl font-bold text-zinc-900 sm:text-3xl">My Donation Requests</h1>
             <p className="mt-1 text-sm text-zinc-500">Manage all donation requests you created.</p>
           </div>
-          <Link href="/donation-requests/create" className="rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700">Create New Request</Link>
+          {!isVolunteer && <Link href="/donation-requests/create" className="rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700">Create New Request</Link>}
         </div>
 
         {isBlocked && <p role="alert" className="mt-6 rounded-2xl border border-red-200 bg-red-50 px-5 py-4 text-sm font-medium text-red-700">Your account is blocked. You can view your requests, but actions are disabled.</p>}
@@ -184,7 +184,7 @@ export default function MyDonationRequestsPage() {
               <p className="mt-2 text-sm text-zinc-500">
                 {filter === "all" ? "You haven't created any donation requests yet." : `No ${statusLabels[filter].toLowerCase()} requests found.`}
               </p>
-              {filter === "all" && <Link href="/donation-requests/create" className="mt-5 inline-block rounded-lg bg-red-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-red-700">Create Donation Request</Link>}
+              {filter === "all" && !isVolunteer && <Link href="/donation-requests/create" className="mt-5 inline-block rounded-lg bg-red-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-red-700">Create Donation Request</Link>}
             </div>
           ) : (
             <>
