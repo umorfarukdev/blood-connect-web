@@ -170,6 +170,11 @@ export default function AdminAllDonationRequestsPage() {
     void loadRequests(newFilters, 1);
   }
 
+  /** Status filter applies immediately on selection (no Apply click needed). */
+  function changeStatusFilter(newStatus: "" | DonationRequestStatus) {
+    applyFilters({ ...filters, status: newStatus });
+  }
+
   function changePage(nextPage: number) {
     setPage(nextPage);
     void loadRequests(filters, nextPage);
@@ -404,10 +409,7 @@ export default function AdminAllDonationRequestsPage() {
             <select
               value={filters.status}
               onChange={(e) => {
-                setFilters({
-                  ...filters,
-                  status: e.target.value as "" | DonationRequestStatus,
-                });
+                changeStatusFilter(e.target.value as "" | DonationRequestStatus);
               }}
               className="block w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-sm text-zinc-900 focus:border-red-500 focus:ring-2 focus:ring-red-200 dark:bg-zinc-800 dark:text-zinc-50 dark:border-zinc-700 placeholder:text-zinc-400"
             >
