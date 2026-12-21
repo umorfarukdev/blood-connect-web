@@ -2,8 +2,10 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
+import { useSession } from "@/app/lib/auth-client";
 import {
   getPublicDonationRequests,
+  updateDonationRequest,
   type BloodGroup,
   type DonationRequest,
   type DonationRequestStatus,
@@ -82,6 +84,9 @@ function errorMessage(err: unknown, fallback: string): string {
 }
 
 export default function DonationRequestsPage() {
+  const { data: session, isPending: sessionPending } = useSession();
+  const currentUser = session?.user;
+
   // Draft filter values (what the user is typing/selecting)
   const [draftBloodGroup, setDraftBloodGroup] = useState<BloodGroup | "">("");
   const [draftDistrict, setDraftDistrict] = useState("");
@@ -94,6 +99,11 @@ export default function DonationRequestsPage() {
   const [isLoadingList, setIsLoadingList] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [selected, setSelected] = useState<DonationRequest | null>(null);
+
+  // Confirm-donation state (donor agrees to donate a pending request)
+  const [confirmingId, setConfirmingId] = useState<string | null>(null);
+  const [confirmError, setConfirmError] = useState("");
+  const [successMessage, setSuccessMessage] = useState("");
 
   const hasActiveFilters = Boolean(
     appliedFilters.bloodGroup || appliedFilters.district || appliedFilters.upazila,
@@ -149,6 +159,40 @@ export default function DonationRequestsPage() {
     setAppliedFilters((prev) => ({ ...prev }));
   }
 
+  const isBlocked = currentUser?.status?.toLowerCase() === "blocked";
+  const isOwnRequest = Boolean(
+    currentUser && selected && selected.requesterId === currentUser.id,
+  );
+
+  /**
+   * Confirm donation: logged-in donors claim a pending request. The backend
+   * saves the donor name/email and moves the request to "inprogress".
+   */
+  async function handleConfirm(request: DonationRequest) {
+    if (!currentUser || isBlocked) return;
+    setConfirmError("");
+    setSuccessMessage("");
+    setConfirmingId(request._id);
+    try {
+      await updateDonationRequest(request._id, {
+        status: "inprogress",
+        donorName: currentUser.name,
+        donorEmail: currentUser.email,
+      });
+      setRequests((prev) => prev.filter((r) => r._id !== request._id));
+      setSelected(null);
+      setSuccessMessage(
+        `Thank you, ${currentUser.name}! You are confirmed as the donor for ${request.recipientName}'s request.`,
+      );
+    } catch (err) {
+      setConfirmError(
+        errorMessage(err, "Could not confirm your donation. Please try again."),
+      );
+    } finally {
+      setConfirmingId(null);
+    }
+  }
+
   return (
     <main className="min-h-screen bg-red-50/60 dark:bg-zinc-950">
       <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
@@ -171,6 +215,24 @@ export default function DonationRequestsPage() {
             Create New Request
           </Link>
         </div>
+
+        {/* Confirm-donation success banner */}
+        {successMessage && (
+          <div
+            role="status"
+            className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800 dark:border-green-900 dark:bg-green-950 dark:text-green-300"
+          >
+            <p>{successMessage}</p>
+            <button
+              type="button"
+              onClick={() => setSuccessMessage("")}
+              aria-label="Dismiss message"
+              className="rounded-lg px-2 py-1 text-sm font-semibold transition hover:bg-green-100 dark:hover:bg-green-900"
+            >
+              ✕
+            </button>
+          </div>
+        )}
 
         {/* Filters */}
         <form
@@ -430,6 +492,66 @@ export default function DonationRequestsPage() {
                 value={formatDateTime(selected.createdAt)}
               />
             </dl>
+
+            {confirmError && (
+              <p
+                role="alert"
+                className="mt-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-950 dark:text-red-300"
+              >
+                {confirmError}
+              </p>
+            )}
+
+            <div className="mt-5 flex flex-wrap gap-3 border-t border-zinc-100 pt-4 dark:border-zinc-800">
+              {sessionPending ? (
+                <button
+                  type="button"
+                  disabled
+                  className="rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white opacity-60"
+                >
+                  Checking session...
+                </button>
+              ) : currentUser ? (
+                <button
+                  type="button"
+                  onClick={() => void handleConfirm(selected)}
+                  disabled={isBlocked || isOwnRequest || confirmingId === selected._id}
+                  className="rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {confirmingId === selected._id
+                    ? "Confirming..."
+                    : "Confirm Donation"}
+                </button>
+              ) : (
+                <Link
+                  href="/login"
+                  className="rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-red-700"
+                >
+                  Log in to Confirm Donation
+                </Link>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setSelected(null);
+                  setConfirmError("");
+                }}
+                className="rounded-lg border border-zinc-300 px-4 py-2.5 text-sm font-semibold text-zinc-700 transition hover:border-zinc-400 dark:border-zinc-700 dark:text-zinc-200"
+              >
+                Close
+              </button>
+            </div>
+            {isBlocked && (
+              <p className="mt-3 text-sm text-amber-700 dark:text-amber-400">
+                Your account is blocked, so you cannot confirm a donation right
+                now.
+              </p>
+            )}
+            {isOwnRequest && (
+              <p className="mt-3 text-sm text-zinc-500 dark:text-zinc-400">
+                This is your own request, so you cannot confirm it as a donor.
+              </p>
+            )}
           </div>
         </div>
       )}

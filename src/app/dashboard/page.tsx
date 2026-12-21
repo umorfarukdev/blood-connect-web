@@ -177,7 +177,7 @@ export default function DashboardPage() {
     setActionSuccess("");
     setBusyId(request._id);
     try {
-      const updated = await updateDonationRequest(request._id, { status }, userId);
+      const updated = await updateDonationRequest(request._id, { status }, userId, role || undefined);
       setRequests((prev) => prev.map((r) => (r._id === updated._id ? updated : r)));
       setActionSuccess(`Request marked as ${status === "done" ? "done" : "canceled"}.`);
     } catch (err) {
@@ -193,7 +193,7 @@ export default function DashboardPage() {
     setActionSuccess("");
     setBusyId(confirmDelete._id);
     try {
-      await deleteDonationRequest(confirmDelete._id, userId);
+      await deleteDonationRequest(confirmDelete._id, userId, role || undefined);
       setRequests((prev) => prev.filter((r) => r._id !== confirmDelete._id));
       setActionSuccess("Donation request deleted.");
       setConfirmDelete(null);
@@ -233,9 +233,11 @@ export default function DashboardPage() {
                 Manage Users
               </Link>
             )}
-            <Link href="/dashboard/all-blood-donation-request" className="inline-block rounded-lg border border-zinc-300 px-5 py-2.5 text-sm font-semibold text-zinc-700 hover:border-red-600 hover:text-red-600">
-              All Donation Requests
-            </Link>
+            {(isAdmin || isVolunteer) && (
+              <Link href="/dashboard/all-blood-donation-request" className="inline-block rounded-lg border border-zinc-300 px-5 py-2.5 text-sm font-semibold text-zinc-700 hover:border-red-600 hover:text-red-600">
+                All Donation Requests
+              </Link>
+            )}
           </div>
         </section>
 

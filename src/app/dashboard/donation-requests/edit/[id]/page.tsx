@@ -46,17 +46,34 @@ export default function EditDonationRequestPage() {
   const [donationTime, setDonationTime] = useState("");
   const [requestMessage, setRequestMessage] = useState("");
 
+  // Role detection (same pattern as the other dashboard pages)
+  const role =
+    user?.role
+      ?.split(",")
+      .map((r) => r.trim().toLowerCase())
+      .find((r) => r === "admin" || r === "volunteer" || r === "donor") || "";
+  const isAdmin = role === "admin";
+  const isVolunteer = role === "volunteer";
+
   useEffect(() => {
     if (!isPending && !session) router.replace("/login");
   }, [isPending, session, router]);
 
+  // Volunteers can never edit requests (status-only role).
   useEffect(() => {
-    if (!user?.id || !params?.id) return;
+    if (!isPending && user && isVolunteer) {
+      router.replace("/dashboard/all-blood-donation-request");
+    }
+  }, [isPending, user, isVolunteer, router]);
+
+  useEffect(() => {
+    if (!user?.id || !params?.id || isVolunteer) return;
     let cancelled = false;
     getDonationRequestById(params.id)
       .then((data) => {
         if (cancelled) return;
-        if (data.requesterId !== user.id) {
+        // Owners edit their own requests; admins may edit any request.
+        if (!isAdmin && data.requesterId !== user.id) {
           setLoadError("You can only edit your own donation request.");
           return;
         }
@@ -76,7 +93,7 @@ export default function EditDonationRequestPage() {
       })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [user?.id, params?.id]);
+  }, [user?.id, params?.id, isAdmin, isVolunteer]);
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -108,10 +125,19 @@ export default function EditDonationRequestPage() {
           donationTime,
           requestMessage: requestMessage.trim(),
         },
-        user.id,
+        request.requesterId === user.id ? user.id : undefined,
+        role || undefined,
       );
       setSuccess("Donation request updated successfully.");
-      setTimeout(() => router.push("/dashboard/my-donation-requests"), 700);
+      setTimeout(
+        () =>
+          router.push(
+            request.requesterId === user.id
+              ? "/dashboard/my-donation-requests"
+              : "/dashboard/all-blood-donation-request",
+          ),
+        700,
+      );
     } catch (err) {
       if (err instanceof ApiError) setError(err.message);
       else setError(err instanceof Error ? err.message : "Failed to update request.");
@@ -125,6 +151,10 @@ export default function EditDonationRequestPage() {
   }
 
   const isLocked = request?.status === "done" || request?.status === "canceled";
+  const backHref =
+    request && request.requesterId !== user.id
+      ? "/dashboard/all-blood-donation-request"
+      : "/dashboard/my-donation-requests";
 
   return (
     <main className="min-h-screen bg-red-50/60">
@@ -134,7 +164,7 @@ export default function EditDonationRequestPage() {
             <h1 className="text-2xl font-bold text-zinc-900">Edit Donation Request</h1>
             <p className="mt-1 text-sm text-zinc-500">Update your donation request details.</p>
           </div>
-          <Link href="/dashboard/my-donation-requests" className="rounded-lg border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-700 hover:border-red-600 hover:text-red-600">Back</Link>
+          <Link href={backHref} className="rounded-lg border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-700 hover:border-red-600 hover:text-red-600">Back</Link>
         </div>
 
         {loadError ? (
@@ -194,7 +224,7 @@ export default function EditDonationRequestPage() {
               <button type="submit" disabled={saving || isLocked} className="rounded-lg bg-red-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60">
                 {saving ? "Saving..." : "Save Changes"}
               </button>
-              <Link href="/dashboard/my-donation-requests" className="rounded-lg border border-zinc-300 px-5 py-2.5 text-sm font-semibold text-zinc-700 hover:border-zinc-400">Cancel</Link>
+              <Link href={backHref} className="rounded-lg border border-zinc-300 px-5 py-2.5 text-sm font-semibold text-zinc-700 hover:border-zinc-400">Cancel</Link>
             </div>
           </form>
         )}

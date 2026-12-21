@@ -98,7 +98,6 @@ export default function MyDonationRequestsPage() {
     ?.split(",")
     .map((r) => r.trim().toLowerCase())
     .find((r) => r === "admin" || r === "volunteer" || r === "donor") || "";
-  const isAdmin = role === "admin";
   const isVolunteer = role === "volunteer";
 
   const filtered = useMemo(() => {
@@ -119,7 +118,7 @@ export default function MyDonationRequestsPage() {
   async function handleStatusUpdate(request: DonationRequest, status: "done" | "canceled") {
     setActionError(""); setActionSuccess(""); setBusyId(request._id);
     try {
-      const updated = await updateDonationRequest(request._id, { status }, userId);
+      const updated = await updateDonationRequest(request._id, { status }, userId, role || undefined);
       setRequests((prev) => prev.map((r) => (r._id === updated._id ? updated : r)));
       setActionSuccess(`Request marked as ${status === "done" ? "done" : "canceled"}.`);
     } catch (err) {
@@ -131,7 +130,7 @@ export default function MyDonationRequestsPage() {
     if (!confirmDelete) return;
     setActionError(""); setActionSuccess(""); setBusyId(confirmDelete._id);
     try {
-      await deleteDonationRequest(confirmDelete._id, userId);
+      await deleteDonationRequest(confirmDelete._id, userId, role || undefined);
       setRequests((prev) => prev.filter((r) => r._id !== confirmDelete._id));
       setConfirmDelete(null);
       setActionSuccess("Donation request deleted.");

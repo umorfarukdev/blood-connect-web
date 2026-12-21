@@ -187,24 +187,36 @@ export async function updateDonationRequest(
   id: string,
   payload: UpdateDonationRequestPayload,
   requesterId?: string,
+  role?: string,
 ): Promise<DonationRequest> {
-  const owner = requesterId ? `?requesterId=${encodeURIComponent(requesterId)}` : "";
-  return apiFetch<DonationRequest>(`/donation-requests/${encodeURIComponent(id)}${owner}`, {
-    method: "PATCH",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-  });
+  const params = new URLSearchParams();
+  if (requesterId) params.set("requesterId", requesterId);
+  if (role) params.set("role", role);
+  const query = params.toString();
+  return apiFetch<DonationRequest>(
+    `/donation-requests/${encodeURIComponent(id)}${query ? `?${query}` : ""}`,
+    {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    },
+  );
 }
 
 /** Deletes one request through DELETE /api/v1/donation-requests/:id. */
 export async function deleteDonationRequest(
   id: string,
   requesterId?: string,
+  role?: string,
 ): Promise<void> {
-  const owner = requesterId ? `?requesterId=${encodeURIComponent(requesterId)}` : "";
-  await apiFetch<unknown>(`/donation-requests/${encodeURIComponent(id)}${owner}`, {
-    method: "DELETE",
-  });
+  const params = new URLSearchParams();
+  if (requesterId) params.set("requesterId", requesterId);
+  if (role) params.set("role", role);
+  const query = params.toString();
+  await apiFetch<unknown>(
+    `/donation-requests/${encodeURIComponent(id)}${query ? `?${query}` : ""}`,
+    { method: "DELETE" },
+  );
 }
 
 /** Optional filters for the public listing. Empty values mean "no filter". */
@@ -266,8 +278,10 @@ export interface AdminDonationRequestListResult {
 
 /**
  * Gets all donation requests with optional filters and pagination.
- * Admins can view all requests regardless of requester; filters
- * include status, bloodGroup, district, upazila, page, limit.
+ * Admins and volunteers can view all requests regardless of requester; filters
+ * include status, bloodGroup, district, upazila, page, limit. Uses a raw
+ * fetch (same pattern as getMyDonationRequestsPaged) so the pagination meta
+ * returned by the API is preserved alongside the items.
  */
 export async function getAllDonationRequests(
   filters: AdminDonationRequestFilters = {
@@ -297,10 +311,22 @@ export async function getAllDonationRequests(
   const page = filters.page ?? 1;
   params.set("page", String(page));
 
-  const result = await apiFetch<AdminDonationRequestListResult>(
-    `/donation-requests?${params.toString()}`,
-  );
-  return result;
+  const response = await fetch(`${API_BASE_URL}/donation-requests?${params.toString()}`);
+  const body = (await response.json().catch(() => null)) as
+    | { data?: DonationRequest[]; meta?: AdminDonationRequestListMeta; message?: string }
+    | null;
+  if (!response.ok) {
+    throw new ApiError(body?.message ?? "Failed to load donation requests.");
+  }
+  return {
+    items: Array.isArray(body?.data) ? body.data : [],
+    meta: body?.meta ?? {
+      page,
+      limit: filters.limit ?? 10,
+      total: 0,
+      totalPages: 0,
+    },
+  };
 }
 
 /** One active donor as returned by the public donor search (safe fields only). */

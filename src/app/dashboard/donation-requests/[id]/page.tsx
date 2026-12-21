@@ -36,10 +36,18 @@ export default function DonationRequestDetailsPage() {
   useEffect(() => {
     if (!user?.id || !params?.id) return;
     let cancelled = false;
+    const role = user.role
+      ?.split(",")
+      .map((r) => r.trim().toLowerCase())
+      .find((r) => r === "admin" || r === "volunteer" || r === "donor") || "";
     getDonationRequestById(params.id)
       .then((data) => {
         if (cancelled) return;
-        if (data.requesterId !== user.id) {
+        // Owners see their own request; admins and volunteers may view any
+        // request (they manage all requests on the All Donation Requests page).
+        const canView =
+          data.requesterId === user.id || role === "admin" || role === "volunteer";
+        if (!canView) {
           setError("You can only view your own donation request.");
           return;
         }
@@ -52,18 +60,27 @@ export default function DonationRequestDetailsPage() {
         if (!cancelled) setLoading(false);
       });
     return () => { cancelled = true; };
-  }, [user?.id, params?.id]);
+  }, [user?.id, user?.role, params?.id]);
 
   if (isPending || !user || loading) {
     return <main className="flex min-h-[60vh] items-center justify-center px-4"><p className="text-sm text-zinc-500">Loading request details...</p></main>;
   }
+
+  const role = user.role
+    ?.split(",")
+    .map((r) => r.trim().toLowerCase())
+    .find((r) => r === "admin" || r === "volunteer" || r === "donor") || "";
+  const isVolunteer = role === "volunteer";
+  const isOwner = request?.requesterId === user.id;
+  const backHref = isOwner ? "/dashboard/my-donation-requests" : "/dashboard/all-blood-donation-request";
+  const backLabel = isOwner ? "Back to My Requests" : "All Donation Requests";
 
   return (
     <main className="min-h-screen bg-red-50/60">
       <div className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6 lg:px-8">
         <div className="mb-4 flex items-center justify-between gap-3">
           <h1 className="text-2xl font-bold text-zinc-900">Donation Request Details</h1>
-          <Link href="/dashboard/my-donation-requests" className="rounded-lg border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-700 hover:border-red-600 hover:text-red-600">Back to My Requests</Link>
+          <Link href={backHref} className="rounded-lg border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-700 hover:border-red-600 hover:text-red-600">{backLabel}</Link>
         </div>
 
         {error ? (
@@ -88,8 +105,10 @@ export default function DonationRequestDetailsPage() {
               <Row label="Request Message" value={request.requestMessage?.trim() || "No message provided."} />
             </dl>
             <div className="mt-6 flex flex-wrap gap-3">
-              <Link href={`/dashboard/donation-requests/edit/${request._id}`} className="rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700">Edit Request</Link>
-              <Link href="/dashboard/my-donation-requests" className="rounded-lg border border-zinc-300 px-4 py-2.5 text-sm font-semibold text-zinc-700 hover:border-zinc-400">Back</Link>
+              {!isVolunteer && (
+                <Link href={`/dashboard/donation-requests/edit/${request._id}`} className="rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700">Edit Request</Link>
+              )}
+              <Link href={backHref} className="rounded-lg border border-zinc-300 px-4 py-2.5 text-sm font-semibold text-zinc-700 hover:border-zinc-400">Back</Link>
             </div>
           </div>
         ) : null}
