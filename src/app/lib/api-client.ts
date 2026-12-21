@@ -425,3 +425,25 @@ export async function updateProfile(
     body: JSON.stringify({ userId, ...payload }),
   });
 }
+
+/** One chatbot conversation turn (same shape the backend validates). */
+export interface ChatbotMessage {
+  role: "user" | "assistant";
+  content: string;
+}
+
+/**
+ * Asks the blood donation chatbot a question.
+ * POST /api/v1/chatbot — returns the assistant's reply text.
+ */
+export async function askChatbot(
+  message: string,
+  history: ChatbotMessage[] = [],
+): Promise<string> {
+  const data = await apiFetch<{ reply: string }>("/chatbot", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ message, history }),
+  });
+  return data.reply;
+}
