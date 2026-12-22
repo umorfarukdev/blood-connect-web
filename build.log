@@ -1,19 +1,19 @@
 Γû▓ Next.js 16.5.3 (Turbopack)
 - Environments: .env
-Γ£ô Running next.config.ts took 20ms
+Γ£ô Running next.config.ts took 19ms
 - Experiments (use with caution):
   Γ£ô agentFeedback
 
   Creating an optimized production build ...
-Γ£ô Compiled successfully in 682ms
+Γ£ô Compiled successfully in 1549ms
   Running TypeScript ...
-  Finished TypeScript in 2.7s ...
+  Finished TypeScript in 4.0s ...
   Collecting page data using 15 workers ...
-  Generating static pages using 15 workers (0/17) ...
-  Generating static pages using 15 workers (4/17) 
-  Generating static pages using 15 workers (8/17) 
-  Generating static pages using 15 workers (12/17) 
-Γ£ô Generating static pages using 15 workers (17/17) in 323ms
+  Generating static pages using 15 workers (0/19) ...
+  Generating static pages using 15 workers (4/19) 
+  Generating static pages using 15 workers (9/19) 
+  Generating static pages using 15 workers (14/19) 
+Γ£ô Generating static pages using 15 workers (19/19) in 313ms
   Finalizing page optimization ...
 
 Route (app)
@@ -23,7 +23,9 @@ Route (app)
 Γö£ ╞Æ /api/upload/avatar
 Γö£ Γùï /dashboard
 Γö£ Γùï /dashboard/all-blood-donation-request
+Γö£ Γùï /dashboard/all-users
 Γö£ ╞Æ /dashboard/donation-requests/[id]
+Γö£ Γùï /dashboard/donation-requests/create
 Γö£ ╞Æ /dashboard/donation-requests/edit/[id]
 Γö£ Γùï /dashboard/my-donation-requests
 Γö£ Γùï /dashboard/my-requests

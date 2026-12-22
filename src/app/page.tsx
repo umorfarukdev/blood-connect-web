@@ -9,6 +9,7 @@ import {
   type DonationRequestStatus,
   type PublicStats,
 } from "@/app/lib/api-client";
+import { useSession } from "@/app/lib/auth-client";
 
 const statusLabels: Record<DonationRequestStatus, string> = {
   pending: "Pending",
@@ -155,6 +156,10 @@ function HeroIllustration() {
 }
 
 export default function Home() {
+  // Logged-in users should never be sent back to the auth pages: the hero
+  // "Join as a Donor" button goes to their dashboard instead of /register.
+  const { data: session } = useSession();
+
   const [requests, setRequests] = useState<DonationRequest[]>([]);
   const [isLoadingRequests, setIsLoadingRequests] = useState(true);
   const [requestsError, setRequestsError] = useState("");
@@ -263,10 +268,10 @@ export default function Home() {
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Link
-                href="/register"
+                href={session ? "/dashboard" : "/register"}
                 className="inline-flex items-center justify-center rounded-xl bg-red-600 px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-red-700 hover:shadow-md"
               >
-                Join as a Donor
+                {session ? "Go to Dashboard" : "Join as a Donor"}
               </Link>
               <Link
                 href="/find-donors"
@@ -395,7 +400,7 @@ export default function Home() {
                 You can also create a request if you need help.
               </p>
               <Link
-                href="/donation-requests/create"
+                href="/dashboard/donation-requests/create"
                 className="mt-5 inline-flex rounded-lg bg-red-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700"
               >
                 Create a Request

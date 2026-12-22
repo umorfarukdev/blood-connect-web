@@ -4,11 +4,13 @@ import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useSession } from "@/app/lib/auth-client";
+import { authClient, useSession } from "@/app/lib/auth-client";
 import {
   deleteDonationRequest,
+  getDashboardStats,
   getMyDonationRequests,
   updateDonationRequest,
+  type DashboardStats,
   type DonationRequest,
   type DonationRequestStatus,
 } from "@/app/lib/api-client";
@@ -71,6 +73,20 @@ function CheckIcon() {
   return (
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <circle cx="12" cy="12" r="10" /><path d="m9 12 2 2 4-4" />
+    </svg>
+  );
+}
+function UsersIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" />
+    </svg>
+  );
+}
+function HeartIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
     </svg>
   );
 }
@@ -140,6 +156,78 @@ export default function DashboardPage() {
     };
   }, [user?.id]);
 
+  // Role detection (same pattern as the other dashboard pages) — derived
+  // before the early return so the statistics effect below can use it.
+  const role =
+    user?.role
+      ?.split(",")
+      .map((r) => r.trim().toLowerCase())
+      .find((r) => r === "admin" || r === "volunteer" || r === "donor") || "";
+  const isAdmin = role === "admin";
+  const isVolunteer = role === "volunteer";
+  const isStaff = isAdmin || isVolunteer;
+
+  // Platform-wide statistics (Admin: 6 cards, Volunteer: 4 cards) loaded from
+  // real database counts via existing endpoints. Donors keep their personal
+  // stats below, which need no extra request.
+  const [platformStats, setPlatformStats] = useState<DashboardStats | null>(null);
+  const [totalUsers, setTotalUsers] = useState<number | null>(null);
+  const [statsLoading, setStatsLoading] = useState(true);
+  const [statsError, setStatsError] = useState("");
+  const [statsRetryKey, setStatsRetryKey] = useState(0);
+
+  // Loads real database counts for Admin/Volunteer. State is only updated
+  // inside the async callbacks (never synchronously in the effect body);
+  // the retry button flips loading/error from its event handler instead.
+  useEffect(() => {
+    if (!isStaff) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const statsPromise = getDashboardStats();
+        // Total users come from the Better Auth Admin Plugin (server-enforced
+        // admin-only); volunteers never call it, so no 403 is possible.
+        const usersPromise = isAdmin
+          ? authClient.admin.listUsers({ query: { limit: 1 } }).then((result) => {
+              if (result.error) {
+                throw new Error(
+                  result.error.message || "Failed to load user statistics.",
+                );
+              }
+              return result.data?.total ?? 0;
+            })
+          : Promise.resolve(null);
+        const [nextStats, nextTotalUsers] = await Promise.all([
+          statsPromise,
+          usersPromise,
+        ]);
+        if (!cancelled) {
+          setPlatformStats(nextStats);
+          setTotalUsers(nextTotalUsers);
+          setStatsError("");
+          setStatsLoading(false);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setPlatformStats(null);
+          setTotalUsers(null);
+          setStatsError(errorMessage(err, "Could not load dashboard statistics."));
+          setStatsLoading(false);
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [isStaff, isAdmin, statsRetryKey]);
+
+  /** Retry button: show loading again, then re-run the effect above. */
+  function retryStats() {
+    setStatsLoading(true);
+    setStatsError("");
+    setStatsRetryKey((key) => key + 1);
+  }
+
   if (isPending || !user) {
     return (
       <main className="flex min-h-[60vh] flex-col items-center justify-center gap-3 px-4">
@@ -154,12 +242,6 @@ export default function DashboardPage() {
   const userId = user.id;
   const firstName = user.name.trim().split(" ")[0] || "Donor";
   const userInitial = (user.name.trim().charAt(0) || "U").toUpperCase();
-  const role = user?.role
-    ?.split(",")
-    .map((r) => r.trim().toLowerCase())
-    .find((r) => r === "admin" || r === "volunteer" || r === "donor") || "";
-  const isAdmin = role === "admin";
-  const isVolunteer = role === "volunteer";
   const isBlocked = user.status?.toLowerCase() === "blocked";
   const isActive = user.status?.toLowerCase() === "active";
   const statusBadge = isBlocked ? "bg-red-50 text-red-700" : isActive ? "bg-green-50 text-green-700" : "bg-zinc-100 text-zinc-600";
@@ -224,12 +306,12 @@ export default function DashboardPage() {
                 Create Donation Request
               </button>
             ) : !isVolunteer ? (
-              <Link href="/donation-requests/create" className="inline-block rounded-lg bg-white px-5 py-2.5 text-sm font-semibold text-red-700 shadow-sm transition hover:bg-red-50">
+              <Link href="/dashboard/donation-requests/create" className="inline-block rounded-lg bg-white px-5 py-2.5 text-sm font-semibold text-red-700 shadow-sm transition hover:bg-red-50">
                 Create Donation Request
               </Link>
             ) : null}
             {isAdmin && (
-              <Link href="/dashboard/users" className="inline-block rounded-lg border border-white px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-white/10">
+              <Link href="/dashboard/all-users" className="inline-block rounded-lg border border-white px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-white/10">
                 Manage Users
               </Link>
             )}
@@ -272,14 +354,69 @@ export default function DashboardPage() {
             </dl>
           </section>
 
-          <section className="lg:col-span-2">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <StatCard label="Total Donation Requests" value={stats.totalRequests} icon={<DropletIcon />} iconClass="bg-red-50 text-red-600" />
-              <StatCard label="Pending Requests" value={stats.pendingRequests} icon={<ClockIcon />} iconClass="bg-amber-50 text-amber-600" />
-              <StatCard label="In Progress Requests" value={stats.inProgressRequests} icon={<ProgressIcon />} iconClass="bg-blue-50 text-blue-600" />
-              <StatCard label="Completed Donations" value={stats.completedDonations} icon={<CheckIcon />} iconClass="bg-green-50 text-green-600" />
-            </div>
-            <p className="mt-3 text-center text-xs text-zinc-400">Statistics are based on your real donation requests.</p>
+          <section className="lg:col-span-2" aria-busy={isStaff && statsLoading}>
+            {isStaff ? (
+              statsLoading ? (
+                /* Loading state: pulsing card skeletons */
+                <div className="grid gap-4 sm:grid-cols-2" aria-hidden="true">
+                  {Array.from({ length: isAdmin ? 6 : 4 }).map((_, index) => (
+                    <div
+                      key={index}
+                      className="h-[92px] animate-pulse rounded-2xl border border-zinc-200 bg-white shadow-sm"
+                    />
+                  ))}
+                </div>
+              ) : statsError ? (
+                /* Error state: friendly message + retry */
+                <div className="rounded-2xl border border-zinc-200 bg-white p-6 text-center shadow-sm">
+                  <p role="alert" className="text-sm font-medium text-red-600">
+                    {statsError}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={retryStats}
+                    className="mt-4 rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-red-700"
+                  >
+                    Try Again
+                  </button>
+                </div>
+              ) : platformStats ? (
+                <>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    {isAdmin && (
+                      <StatCard label="Total Users" value={totalUsers ?? 0} icon={<UsersIcon />} iconClass="bg-violet-50 text-violet-600" />
+                    )}
+                    {isAdmin && (
+                      <StatCard label="Active Donors" value={platformStats.activeDonors} icon={<HeartIcon />} iconClass="bg-teal-50 text-teal-600" />
+                    )}
+                    <StatCard label="Total Donation Requests" value={platformStats.totalRequests} icon={<DropletIcon />} iconClass="bg-red-50 text-red-600" />
+                    <StatCard label="Pending Requests" value={platformStats.pendingRequests} icon={<ClockIcon />} iconClass="bg-amber-50 text-amber-600" />
+                    <StatCard label="In Progress Requests" value={platformStats.inProgressRequests} icon={<ProgressIcon />} iconClass="bg-blue-50 text-blue-600" />
+                    <StatCard label="Completed Donations" value={platformStats.completedRequests} icon={<CheckIcon />} iconClass="bg-green-50 text-green-600" />
+                  </div>
+                  <p className="mt-3 text-center text-xs text-zinc-400">
+                    Real platform statistics from the database.
+                  </p>
+                  {platformStats.totalRequests === 0 && (
+                    /* Empty state: nothing to count yet */
+                    <p className="mt-3 rounded-lg bg-zinc-50 px-4 py-3 text-center text-sm text-zinc-500">
+                      No donation requests yet — new statistics will appear here as requests come in.
+                    </p>
+                  )}
+                </>
+              ) : null
+            ) : (
+              /* Donor: personal statistics from this user's own requests */
+              <>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <StatCard label="Total Donation Requests" value={stats.totalRequests} icon={<DropletIcon />} iconClass="bg-red-50 text-red-600" />
+                  <StatCard label="Pending Requests" value={stats.pendingRequests} icon={<ClockIcon />} iconClass="bg-amber-50 text-amber-600" />
+                  <StatCard label="In Progress Requests" value={stats.inProgressRequests} icon={<ProgressIcon />} iconClass="bg-blue-50 text-blue-600" />
+                  <StatCard label="Completed Donations" value={stats.completedDonations} icon={<CheckIcon />} iconClass="bg-green-50 text-green-600" />
+                </div>
+                <p className="mt-3 text-center text-xs text-zinc-400">Statistics are based on your real donation requests.</p>
+              </>
+            )}
           </section>
         </div>
 
@@ -374,7 +511,7 @@ export default function DashboardPage() {
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <QuickAction title="Find Donors" description="Search donors by blood group and location." href="/find-donors" />
             {!isVolunteer && (
-              <QuickAction title="Create Donation Request" description="Request blood for yourself or someone in need." href="/donation-requests/create" disabled={isBlocked} />
+              <QuickAction title="Create Donation Request" description="Request blood for yourself or someone in need." href="/dashboard/donation-requests/create" disabled={isBlocked} />
             )}
             <QuickAction title="My Donation Requests" description="View and track all your requests." href="/dashboard/my-donation-requests" />
             <QuickAction title="My Profile" description="View your profile and account details." href="/dashboard/profile" />

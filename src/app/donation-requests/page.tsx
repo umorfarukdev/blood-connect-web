@@ -210,7 +210,7 @@ export default function DonationRequestsPage() {
             </p>
           </div>
           <Link
-            href="/donation-requests/create"
+            href="/dashboard/donation-requests/create"
             className="rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-red-700"
           >
             Create New Request
@@ -376,7 +376,7 @@ export default function DonationRequestsPage() {
               </button>
             ) : (
               <Link
-                href="/donation-requests/create"
+                href="/dashboard/donation-requests/create"
                 className="mt-5 inline-block rounded-lg bg-red-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-red-700"
               >
                 Create Donation Request

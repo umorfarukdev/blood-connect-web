@@ -378,13 +378,63 @@ export async function getPublicStats(): Promise<PublicStats | null> {
   }
 }
 
+/** Platform-wide statistics for the Admin/Volunteer dashboards. */
+export interface DashboardStats {
+  activeDonors: number;
+  totalRequests: number;
+  pendingRequests: number;
+  inProgressRequests: number;
+  completedRequests: number;
+}
+
+/**
+ * Reads one list endpoint's pagination total (`meta.total`) without fetching
+ * the items themselves — the real database count behind the list.
+ */
+async function fetchListTotal(
+  path: string,
+  params: Record<string, string> = {},
+): Promise<number> {
+  const search = new URLSearchParams({ limit: "1", page: "1", ...params });
+  const response = await fetch(`${API_BASE_URL}${path}?${search.toString()}`);
+  const body = (await response.json().catch(() => null)) as
+    | { meta?: { total?: number }; message?: string }
+    | null;
+  if (!response.ok) {
+    throw new ApiError(body?.message ?? "Failed to load dashboard statistics.");
+  }
+  return typeof body?.meta?.total === "number" ? body.meta.total : 0;
+}
+
+/**
+ * Real platform statistics composed entirely from existing endpoints
+ * (donors list + donation-requests list with status filters). No backend
+ * changes, no hardcoded numbers — every value is a live database count.
+ */
+export async function getDashboardStats(): Promise<DashboardStats> {
+  const [activeDonors, totalRequests, pendingRequests, inProgressRequests, completedRequests] =
+    await Promise.all([
+      fetchListTotal("/donors"),
+      fetchListTotal("/donation-requests"),
+      fetchListTotal("/donation-requests", { status: "pending" }),
+      fetchListTotal("/donation-requests", { status: "inprogress" }),
+      fetchListTotal("/donation-requests", { status: "done" }),
+    ]);
+  return {
+    activeDonors,
+    totalRequests,
+    pendingRequests,
+    inProgressRequests,
+    completedRequests,
+  };
+}
+
 /** Optional filters for donor search. Empty values mean "no filter". */
 export interface PublicDonorFilters {
   bloodGroup?: BloodGroup | "";
   district?: string;
   upazila?: string;
 }
-
 /**
  * Gets active donors through GET /api/v1/donors?bloodGroup=&district=&upazila=
  * The API returns only public fields (name, bloodGroup, district, upazila)
