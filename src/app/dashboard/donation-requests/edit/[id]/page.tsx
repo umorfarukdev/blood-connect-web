@@ -11,6 +11,8 @@ import {
   type BloodGroup,
   type DonationRequest,
 } from "@/app/lib/api-client";
+import { canonicalDistrict, canonicalUpazila } from "@/app/lib/bangladesh-geocode";
+import { DistrictSelect, UpazilaSelect } from "@/components/shared/location-selects";
 
 const bloodGroups = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"] as const;
 const inputClass = "mt-1 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-sm text-zinc-900 outline-none focus:border-red-500 focus:ring-2 focus:ring-red-200 disabled:cursor-not-allowed disabled:opacity-60";
@@ -80,8 +82,10 @@ export default function EditDonationRequestPage() {
         setRequest(data);
         setRecipientName(data.recipientName);
         setBloodGroup(data.bloodGroup);
-        setDistrict(data.district);
-        setUpazila(data.upazila);
+        // Normalize saved values to the dataset's spelling so both dropdowns
+        // show the stored district/upazila instead of a blank selection.
+        setDistrict(canonicalDistrict(data.district));
+        setUpazila(canonicalUpazila(data.district, data.upazila));
         setHospitalName(data.hospitalName);
         setFullAddress(data.fullAddress);
         setDonationDate(data.donationDate);
@@ -117,8 +121,8 @@ export default function EditDonationRequestPage() {
         {
           recipientName: recipientName.trim(),
           bloodGroup: bloodGroup as BloodGroup,
-          district: district.trim(),
-          upazila: upazila.trim(),
+          district: canonicalDistrict(district),
+          upazila: canonicalUpazila(district, upazila),
           hospitalName: hospitalName.trim(),
           fullAddress: fullAddress.trim(),
           donationDate,
@@ -191,11 +195,30 @@ export default function EditDonationRequestPage() {
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label htmlFor="district" className={labelClass}>District</label>
-                <input id="district" value={district} onChange={(e) => setDistrict(e.target.value)} disabled={saving || isLocked} className={inputClass} />
+                <DistrictSelect
+                  id="district"
+                  value={district}
+                  onChange={(value) => {
+                    setDistrict(value);
+                    // A new district invalidates the previous upazila choice.
+                    setUpazila("");
+                  }}
+                  placeholder="Select district"
+                  className={inputClass}
+                  disabled={saving || isLocked}
+                />
               </div>
               <div>
                 <label htmlFor="upazila" className={labelClass}>Upazila</label>
-                <input id="upazila" value={upazila} onChange={(e) => setUpazila(e.target.value)} disabled={saving || isLocked} className={inputClass} />
+                <UpazilaSelect
+                  id="upazila"
+                  district={district}
+                  value={upazila}
+                  onChange={setUpazila}
+                  placeholder="Select upazila"
+                  className={inputClass}
+                  disabled={saving || isLocked}
+                />
               </div>
             </div>
             <div>

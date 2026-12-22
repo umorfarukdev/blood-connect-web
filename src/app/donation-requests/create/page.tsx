@@ -8,6 +8,8 @@ import {
   createDonationRequest,
   type BloodGroup,
 } from "@/app/lib/api-client";
+import { canonicalDistrict, canonicalUpazila } from "@/app/lib/bangladesh-geocode";
+import { DistrictSelect, UpazilaSelect } from "@/components/shared/location-selects";
 
 // Blood groups shown in the dropdown (same list as the registration form)
 const bloodGroups = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"] as const;
@@ -76,10 +78,14 @@ export default function CreateDonationRequestPage() {
 
   // Prefill district/upazila from the user's profile once the session loads.
   // (Render-phase state adjustment — the recommended alternative to an effect.)
+  // Values are normalized to the dataset's spelling so the dropdowns match.
   if (user && prefilledUserId !== user.id) {
     setPrefilledUserId(user.id);
-    setDistrict((prev) => prev || user.district || "");
-    setUpazila((prev) => prev || user.upazila || "");
+    setDistrict((prev) => prev || canonicalDistrict(user.district || ""));
+    setUpazila(
+      (prev) =>
+        prev || canonicalUpazila(user.district || "", user.upazila || ""),
+    );
   }
 
   // Blocked users can view pages, but cannot create requests (same rule as Dashboard)
@@ -183,8 +189,8 @@ export default function CreateDonationRequestPage() {
         requesterEmail: user.email,
         recipientName: recipientName.trim(),
         bloodGroup: bloodGroup as BloodGroup,
-        district: district.trim(),
-        upazila: upazila.trim(),
+        district: canonicalDistrict(district),
+        upazila: canonicalUpazila(district, upazila),
         hospitalName: hospitalName.trim(),
         fullAddress: fullAddress.trim(),
         donationDate,
@@ -325,18 +331,19 @@ export default function CreateDonationRequestPage() {
               <label htmlFor="district" className={labelClass}>
                 District
               </label>
-              <input
+              <DistrictSelect
                 id="district"
-                type="text"
-                autoComplete="address-level2"
-                placeholder="District name"
                 value={district}
-                disabled={formDisabled}
-                onChange={(event) => {
-                  setDistrict(event.target.value);
+                onChange={(value) => {
+                  setDistrict(value);
+                  // A new district invalidates the previous upazila choice.
+                  setUpazila("");
                   clearFieldError("district");
+                  clearFieldError("upazila");
                 }}
+                placeholder="Select district"
                 className={inputClass}
+                disabled={formDisabled}
               />
               {fieldErrors.district && (
                 <p className={fieldErrorClass}>{fieldErrors.district}</p>
@@ -347,18 +354,17 @@ export default function CreateDonationRequestPage() {
               <label htmlFor="upazila" className={labelClass}>
                 Upazila
               </label>
-              <input
+              <UpazilaSelect
                 id="upazila"
-                type="text"
-                autoComplete="address-level3"
-                placeholder="Upazila name"
+                district={district}
                 value={upazila}
-                disabled={formDisabled}
-                onChange={(event) => {
-                  setUpazila(event.target.value);
+                onChange={(value) => {
+                  setUpazila(value);
                   clearFieldError("upazila");
                 }}
+                placeholder="Select upazila"
                 className={inputClass}
+                disabled={formDisabled}
               />
               {fieldErrors.upazila && (
                 <p className={fieldErrorClass}>{fieldErrors.upazila}</p>

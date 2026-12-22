@@ -6,6 +6,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { signUp } from "@/app/lib/auth-client";
 import PasswordInput from "@/components/shared/password-input";
+import { DistrictSelect, UpazilaSelect } from "@/components/shared/location-selects";
 
 // Blood groups shown in the dropdown
 const bloodGroups = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"] as const;
@@ -383,13 +384,15 @@ export default function RegisterPage() {
               <label htmlFor="district" className={labelClass}>
                 District <span className="text-zinc-400">(optional)</span>
               </label>
-              <input
+              <DistrictSelect
                 id="district"
-                type="text"
-                autoComplete="address-level2"
-                placeholder="Your district"
                 value={district}
-                onChange={(event) => setDistrict(event.target.value)}
+                onChange={(value) => {
+                  setDistrict(value);
+                  // A new district invalidates the previous upazila choice.
+                  setUpazila("");
+                }}
+                placeholder="Select your district"
                 className={inputClass}
               />
             </div>
@@ -397,13 +400,12 @@ export default function RegisterPage() {
               <label htmlFor="upazila" className={labelClass}>
                 Upazila <span className="text-zinc-400">(optional)</span>
               </label>
-              <input
+              <UpazilaSelect
                 id="upazila"
-                type="text"
-                autoComplete="address-level3"
-                placeholder="Your upazila"
+                district={district}
                 value={upazila}
-                onChange={(event) => setUpazila(event.target.value)}
+                onChange={setUpazila}
+                placeholder="Select your upazila"
                 className={inputClass}
               />
             </div>

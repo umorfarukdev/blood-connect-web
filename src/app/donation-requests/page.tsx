@@ -11,6 +11,7 @@ import {
   type DonationRequestStatus,
   type PublicDonationRequestFilters,
 } from "@/app/lib/api-client";
+import { DistrictSelect, UpazilaSelect } from "@/components/shared/location-selects";
 
 // Blood groups shown in the filter dropdown (same list as the other forms)
 const bloodGroups = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"] as const;
@@ -266,14 +267,17 @@ export default function DonationRequestsPage() {
               <label htmlFor="filterDistrict" className={labelClass}>
                 District
               </label>
-              <input
+              <DistrictSelect
                 id="filterDistrict"
-                type="text"
                 value={draftDistrict}
-                disabled={isLoadingList}
-                onChange={(event) => setDraftDistrict(event.target.value)}
-                placeholder="e.g. Dhaka"
+                onChange={(value) => {
+                  setDraftDistrict(value);
+                  // The upazila list belongs to the district, so reset it.
+                  setDraftUpazila("");
+                }}
+                placeholder="All districts"
                 className={inputClass}
+                disabled={isLoadingList}
               />
             </div>
 
@@ -281,14 +285,14 @@ export default function DonationRequestsPage() {
               <label htmlFor="filterUpazila" className={labelClass}>
                 Upazila
               </label>
-              <input
+              <UpazilaSelect
                 id="filterUpazila"
-                type="text"
+                district={draftDistrict}
                 value={draftUpazila}
-                disabled={isLoadingList}
-                onChange={(event) => setDraftUpazila(event.target.value)}
-                placeholder="e.g. Mirpur"
+                onChange={setDraftUpazila}
+                placeholder="All upazilas"
                 className={inputClass}
+                disabled={isLoadingList}
               />
             </div>
           </div>
@@ -310,7 +314,8 @@ export default function DonationRequestsPage() {
               Reset Filters
             </button>
             <p className="text-xs text-zinc-400">
-              District and upazila filters match the spelling used in the request.
+              Choose a district first — the upazila list follows the selected
+              district.
             </p>
           </div>
         </form>

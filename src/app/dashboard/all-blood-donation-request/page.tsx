@@ -12,6 +12,7 @@ import {
   type DonationRequest,
   type DonationRequestStatus,
 } from "@/app/lib/api-client";
+import { DistrictSelect, UpazilaSelect } from "@/components/shared/location-selects";
 import { useRouter } from "next/navigation";
 
 const bloodGroups = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"] as const;
@@ -444,10 +445,11 @@ export default function AdminAllDonationRequestsPage() {
           </div>
 
           <div className="relative mt-2 sm:mt-0">
-            <input
+            <DistrictSelect
               value={filters.district}
-              onChange={(e) => {
-                setFilters({ ...filters, district: e.target.value });
+              onChange={(value) => {
+                // The upazila list belongs to the district, so reset it.
+                setFilters({ ...filters, district: value, upazila: "" });
               }}
               placeholder="District"
               className="block w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-sm text-zinc-900 focus:border-red-500 focus:ring-2 focus:ring-red-200 dark:bg-zinc-800 dark:text-zinc-50 dark:border-zinc-700 placeholder:text-zinc-400"
@@ -458,10 +460,11 @@ export default function AdminAllDonationRequestsPage() {
           </div>
 
           <div className="relative mt-2 sm:mt-0">
-            <input
+            <UpazilaSelect
+              district={filters.district}
               value={filters.upazila}
-              onChange={(e) => {
-                setFilters({ ...filters, upazila: e.target.value });
+              onChange={(value) => {
+                setFilters({ ...filters, upazila: value });
               }}
               placeholder="Upazila"
               className="block w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-sm text-zinc-900 focus:border-red-500 focus:ring-2 focus:ring-red-200 dark:bg-zinc-800 dark:text-zinc-50 dark:border-zinc-700 placeholder:text-zinc-400"

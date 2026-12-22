@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Image from "next/image";
 import { useSession } from "@/app/lib/auth-client";
 import { updateProfile } from "@/app/lib/api-client";
+import { canonicalDistrict, canonicalUpazila } from "@/app/lib/bangladesh-geocode";
+import { DistrictSelect, UpazilaSelect } from "@/components/shared/location-selects";
 
 const bloodGroups = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"] as const;
 
@@ -127,8 +129,9 @@ function ProfileForm({ user }: { user: ProfileUser }) {
       await updateProfile(user.id, {
         name: formData.name.trim(),
         bloodGroup: formData.bloodGroup,
-        district: formData.district.trim(),
-        upazila: formData.upazila.trim(),
+        // Store the dataset's spelling so saved values match the dropdowns.
+        district: canonicalDistrict(formData.district),
+        upazila: canonicalUpazila(formData.district, formData.upazila),
       });
 
       setStatus("success");
@@ -359,18 +362,21 @@ function ProfileForm({ user }: { user: ProfileUser }) {
               <label className={labelClass}>District</label>
 
               {isEditing ? (
-                <input
-                  type="text"
+                <DistrictSelect
+                  id="profileDistrict"
                   value={formData.district}
-                  onChange={(e) => handleChange("district", e.target.value)}
-                  maxLength={100}
-                  placeholder="Enter your district"
+                  onChange={(value) => {
+                    handleChange("district", value);
+                    // A new district invalidates the previous upazila choice.
+                    handleChange("upazila", "");
+                  }}
+                  placeholder="Select your district"
                   className={inputClass}
                   disabled={status === "saving"}
                 />
               ) : (
                 <div className="mt-1 rounded-lg bg-zinc-50 px-3 py-2.5 text-sm text-zinc-800">
-                  {displayValue(formData.district)}
+                  {displayValue(canonicalDistrict(formData.district))}
                 </div>
               )}
 
@@ -384,18 +390,20 @@ function ProfileForm({ user }: { user: ProfileUser }) {
               <label className={labelClass}>Upazila</label>
 
               {isEditing ? (
-                <input
-                  type="text"
+                <UpazilaSelect
+                  id="profileUpazila"
+                  district={formData.district}
                   value={formData.upazila}
-                  onChange={(e) => handleChange("upazila", e.target.value)}
-                  maxLength={100}
-                  placeholder="Enter your upazila"
+                  onChange={(value) => handleChange("upazila", value)}
+                  placeholder="Select your upazila"
                   className={inputClass}
                   disabled={status === "saving"}
                 />
               ) : (
                 <div className="mt-1 rounded-lg bg-zinc-50 px-3 py-2.5 text-sm text-zinc-800">
-                  {displayValue(formData.upazila)}
+                  {displayValue(
+                    canonicalUpazila(formData.district, formData.upazila),
+                  )}
                 </div>
               )}
 
