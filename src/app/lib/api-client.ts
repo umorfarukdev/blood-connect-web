@@ -432,18 +432,38 @@ export interface ChatbotMessage {
   content: string;
 }
 
+/** Signed-in role hint sent so the assistant can tailor guidance. */
+export type ChatbotRole = "donor" | "volunteer" | "admin";
+
+/** Where the answer came from — lets the UI distinguish verified FAQ vs AI. */
+export type ChatbotSource = "faq" | "ai" | "fallback";
+
+export interface ChatbotAnswer {
+  answer: string;
+  source: ChatbotSource;
+  /** FAQ category when source is "faq". */
+  category?: string;
+  /** Match confidence (0–1) when source is "faq". */
+  confidence?: number;
+  /** Follow-up questions the user can tap to ask next. */
+  suggestions?: string[];
+}
+
 /**
  * Asks the blood donation chatbot a question.
- * POST /api/v1/chatbot — returns the assistant's reply text.
+ * POST /api/v1/chatbot — FAQ knowledge base first, AI second,
+ * helpful fallback when the AI is unavailable.
  */
 export async function askChatbot(
   message: string,
   history: ChatbotMessage[] = [],
-): Promise<string> {
-  const data = await apiFetch<{ reply: string }>("/chatbot", {
+  role?: ChatbotRole,
+): Promise<ChatbotAnswer> {
+  return apiFetch<ChatbotAnswer>("/chatbot", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ message, history }),
+    body: JSON.stringify(
+      role ? { message, history, role } : { message, history },
+    ),
   });
-  return data.reply;
 }

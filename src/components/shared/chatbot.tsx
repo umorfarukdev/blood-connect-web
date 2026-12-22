@@ -4,15 +4,20 @@ import { useEffect, useRef, useState } from "react";
 import {
   ApiError,
   askChatbot,
+  type ChatbotAnswer,
   type ChatbotMessage,
+  type ChatbotRole,
+  type ChatbotSource,
 } from "@/app/lib/api-client";
+import { useSession } from "@/app/lib/auth-client";
 
 /*
- * Floating blood donation chatbot.
+ * Floating hybrid blood donation chatbot (FAQ knowledge base + AI).
  * - Open/close via the bubble button (bottom-right, above the navbar z-index).
  * - Responsive: full-width sheet on mobile, fixed panel on desktop.
- * - Handles loading, empty input, and API error states.
- * - All AI calls go through the backend /api/v1/chatbot route; no keys here.
+ * - Every answer is labelled: Verified FAQ / AI answer / FAQ tips only.
+ * - Suggested follow-up questions are tappable; starters are role-aware.
+ * - All calls go through the backend /api/v1/chatbot route; no keys here.
  */
 
 const MAX_MESSAGE_LENGTH = 2000;
@@ -20,15 +25,58 @@ const MAX_MESSAGE_LENGTH = 2000;
 interface DisplayMessage {
   role: "user" | "assistant";
   content: string;
+  source?: ChatbotSource;
+  suggestions?: string[];
 }
 
-/** Shortcuts shown before the first user message. */
-const STARTERS = [
-  "Who can donate blood?",
-  "How should I prepare?",
-  "What happens during donation?",
-  "How do I care for myself after?",
-];
+/** Starter chips per signed-in role — all phrasings hit verified FAQ entries. */
+function startersFor(role: ChatbotRole | undefined): string[] {
+  switch (role) {
+    case "admin":
+      return [
+        "How do I manage users?",
+        "How do I update a request status?",
+        "Where can I see platform statistics?",
+        "How can I support the funding page?",
+      ];
+    case "volunteer":
+      return [
+        "How do I update a request status?",
+        "How do I filter donation requests?",
+        "How do I check my request status?",
+        "Who can donate blood?",
+      ];
+    case "donor":
+      return [
+        "How do I create a request?",
+        "How do I check my request status?",
+        "How should I prepare?",
+        "How often can I donate?",
+      ];
+    default:
+      return [
+        "Who can donate blood?",
+        "How should I prepare?",
+        "What happens during donation?",
+        "How do I care for myself after?",
+      ];
+  }
+}
+
+const SOURCE_BADGES: Record<ChatbotSource, { label: string; className: string }> = {
+  faq: {
+    label: "Verified FAQ",
+    className: "bg-emerald-100 text-emerald-800",
+  },
+  ai: {
+    label: "AI answer",
+    className: "bg-amber-100 text-amber-800",
+  },
+  fallback: {
+    label: "FAQ tips only",
+    className: "bg-zinc-200 text-zinc-700",
+  },
+};
 
 function ChatIcon() {
   return (
@@ -119,6 +167,17 @@ export default function Chatbot() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
+  // Role only tailors which guidance is offered; the API re-checks everything.
+  const { data: session } = useSession();
+  const rawRoles =
+    session?.user?.role?.split(",").map((part) => part.trim().toLowerCase()) ??
+    [];
+  const role = (["admin", "volunteer", "donor"] as const).find((candidate) =>
+    rawRoles.includes(candidate),
+  );
+
+  const starters = startersFor(role);
+
   // Keep the newest message visible.
   useEffect(() => {
     const el = scrollRef.current;
@@ -148,8 +207,7 @@ export default function Chatbot() {
     setIsLoading(true);
 
     const userMessage: DisplayMessage = { role: "user", content: trimmed };
-    const nextMessages = [...messages, userMessage];
-    setMessages(nextMessages);
+    setMessages((prev) => [...prev, userMessage]);
 
     // History sent to the API excludes the message being sent.
     const history: ChatbotMessage[] = messages.map((m) => ({
@@ -158,10 +216,15 @@ export default function Chatbot() {
     }));
 
     try {
-      const reply = await askChatbot(trimmed, history);
+      const answer: ChatbotAnswer = await askChatbot(trimmed, history, role);
       setMessages((prev) => [
         ...prev,
-        { role: "assistant", content: reply },
+        {
+          role: "assistant",
+          content: answer.answer,
+          source: answer.source,
+          suggestions: answer.suggestions,
+        },
       ]);
     } catch (err) {
       const message =
@@ -187,6 +250,11 @@ export default function Chatbot() {
       void send(input);
     }
   }
+
+  const lastAssistantIndex = messages.reduce(
+    (last, message, index) => (message.role === "assistant" ? index : last),
+    -1,
+  );
 
   return (
     <>
@@ -218,7 +286,7 @@ export default function Chatbot() {
                 Blood Donation Assistant
               </p>
               <p className="text-xs leading-tight text-red-100">
-                Ask about eligibility, preparation, donation & aftercare
+                Verified FAQs first, AI as backup
               </p>
             </div>
           </div>
@@ -231,12 +299,20 @@ export default function Chatbot() {
             {messages.length === 0 && !isLoading && (
               <div className="space-y-3">
                 <div className="rounded-2xl rounded-bl-sm bg-zinc-100 px-3 py-2 text-sm text-zinc-700">
-                  Hi! I can answer questions about blood donation — who can
-                  donate, how to prepare, what happens during donation, and
-                  aftercare. What would you like to know?
+                  Hi! Ask me about donor eligibility, preparation, the donation
+                  process, aftercare, request status or funding. Verified FAQ
+                  answers come first; I use AI when I don&apos;t have one.
+                  {role && (
+                    <>
+                      {" "}
+                      I see you&apos;re signed in as a{" "}
+                      <strong>{role}</strong> — I&apos;ll include tips for your
+                      role too.
+                    </>
+                  )}
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  {STARTERS.map((starter) => (
+                  {starters.map((starter) => (
                     <button
                       key={starter}
                       type="button"
@@ -254,7 +330,7 @@ export default function Chatbot() {
               <div
                 key={`${message.role}-${index}`}
                 className={`flex ${
-                  message.role === "user" ? "justify-end" : "justify-start"
+                  message.role === "user" ? "justify-end" : "flex-col items-start"
                 }`}
               >
                 <div
@@ -264,8 +340,36 @@ export default function Chatbot() {
                       : "rounded-bl-sm bg-zinc-100 text-zinc-800"
                   }`}
                 >
+                  {message.role === "assistant" && message.source && (
+                    <span
+                      className={`mb-1.5 inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${
+                        SOURCE_BADGES[message.source].className
+                      }`}
+                    >
+                      {SOURCE_BADGES[message.source].label}
+                    </span>
+                  )}
                   {message.content}
                 </div>
+
+                {/* Tappable follow-up questions under the latest answer */}
+                {message.role === "assistant" &&
+                  index === lastAssistantIndex &&
+                  !isLoading &&
+                  (message.suggestions?.length ?? 0) > 0 && (
+                    <div className="mt-2 flex max-w-full flex-wrap gap-1.5">
+                      {message.suggestions?.map((suggestion) => (
+                        <button
+                          key={suggestion}
+                          type="button"
+                          onClick={() => void send(suggestion)}
+                          className="rounded-full border border-zinc-200 bg-white px-2.5 py-1 text-xs text-zinc-700 transition hover:border-red-300 hover:bg-red-50 hover:text-red-700"
+                        >
+                          {suggestion}
+                        </button>
+                      ))}
+                    </div>
+                  )}
               </div>
             ))}
 
