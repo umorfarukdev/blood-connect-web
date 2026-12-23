@@ -2,7 +2,7 @@
 //
 // TODO(FUNDING): no funding/payment backend exists yet. When it does, replace
 // MOCK_FUNDING_RECORDS and fetchFundingRecords() with real API calls.
-// The payment page (/funding/payment) is ready to redirect to a real
+// The payment page (/payment) is ready to redirect to a real
 // SSLCommerz session once the backend init endpoint returns a gatewayUrl.
 
 /** Which gateway the Give Fund checkout UI simulates. */
@@ -37,12 +37,11 @@ export const MAX_FUNDING_AMOUNT = 1_000_000;
 const STORAGE_KEY = "bloodconnect.funding.records";
 
 /**
- * FUTURE BACKEND INTEGRATION (payment session):
- * The real flow is: frontend POSTs to this endpoint -> backend creates a
- * verified SSLCommerz payment session and returns { gatewayUrl } -> frontend
- * redirects the browser to gatewayUrl. Do NOT hardcode a real SSLCommerz URL.
+ * Existing server payment-init endpoint (mounted at /api/v1/payment/init).
+ * The frontend calls this on Pay; the server returns a SSLCommerz gateway URL.
+ * (Server-side is intentionally unchanged for now.)
  */
-export const FUNDING_PAYMENT_INIT_ENDPOINT = "/api/v1/payments/init";
+export const FUNDING_PAYMENT_INIT_ENDPOINT = "/payment/init";
 
 /** Status returned to /funding after the (mock) gateway redirect. */
 export type FundingReturnStatus = "success" | "failed" | "cancelled";

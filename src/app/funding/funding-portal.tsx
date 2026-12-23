@@ -190,7 +190,7 @@ export default function FundingPortal() {
             </div>
 
             <Link
-              href="/funding/payment"
+              href="/payment"
               className="inline-flex shrink-0 items-center justify-center rounded-full bg-red-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2"
             >
               Give Fund

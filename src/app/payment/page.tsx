@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "@/app/lib/auth-client";
+import { API_BASE_URL } from "@/app/lib/api-client";
 import {
   formatAmount,
   FUNDING_PAYMENT_INIT_ENDPOINT,
@@ -99,43 +100,46 @@ export default function FundingPaymentPage() {
 
     setPayState("submitting");
     try {
-      // Backend-ready seam: the backend will create a verified SSLCommerz
-      // payment session (and generate the unique transaction ID) then return
-      // { gatewayUrl }. We redirect the user to that real SSLCommerz page.
-      const response = await fetch(FUNDING_PAYMENT_INIT_ENDPOINT, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          amount,
-          currency: "BDT",
-          provider: "sslcommerz",
-          purpose: "funding",
-          organizationName: ORGANIZATION_NAME,
-        }),
+      // Calls the existing server payment init endpoint (no server-side refactor).
+      // The server creates the SSLCommerz session and returns a gateway URL.
+      const endpoint = `${API_BASE_URL}${FUNDING_PAYMENT_INIT_ENDPOINT}`;
+      console.log("[payment] calling init endpoint:", endpoint);
+
+      const response = await fetch(endpoint, {
+        method: "GET",
       });
 
+      console.log("[payment] init response status:", response.status, response.statusText);
+
       if (!response.ok) {
+        const errorBody = await response.text().catch(() => "");
+        console.error("[payment] init failed response body:", errorBody);
         setPayState("error");
-        setPayError(
-          "Payment gateway is not connected yet. The SSLCommerz payment will be available after the backend is set up.",
-        );
+        setPayError("Could not start the payment. Please make sure the server is running and try again.");
         return;
       }
 
-      const data = (await response.json()) as { gatewayUrl?: string; url?: string; GatewayPageURL?: string };
+      const data = (await response.json()) as {
+        gatewayUrl?: string;
+        url?: string;
+        GatewayPageURL?: string;
+        success?: boolean;
+      };
+      console.log("[payment] init response data:", data);
+
       const gatewayUrl = data.gatewayUrl || data.url || data.GatewayPageURL;
       if (typeof gatewayUrl === "string" && gatewayUrl.startsWith("http")) {
         window.location.assign(gatewayUrl);
         return;
       }
 
+      console.error("[payment] no gateway URL in response. data:", data);
       setPayState("error");
       setPayError("Payment session could not be started. Please try again later.");
-    } catch {
+    } catch (error) {
+      console.error("[payment] init request error:", error);
       setPayState("error");
-      setPayError(
-        "Payment gateway is not connected yet. The SSLCommerz payment will be available after the backend is set up.",
-      );
+      setPayError("Could not reach the payment server. Please make sure the API is running, then try again.");
     }
   }
 
