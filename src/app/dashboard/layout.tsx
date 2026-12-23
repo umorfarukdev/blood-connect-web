@@ -48,6 +48,7 @@ const navItems: NavItem[] = [
     visible: (role) => role === "admin",
   },
   { label: "Profile", href: "/dashboard/profile", visible: () => true },
+  { label: "Funding", href: "/funding", visible: () => true },
 ];
 
 /** Active state: exact match, or any child route of the link. */

@@ -14,6 +14,12 @@ import {
   type DonationRequest,
   type DonationRequestStatus,
 } from "@/app/lib/api-client";
+import {
+  formatAmount,
+  loadFundingRecords,
+  MOCK_FUNDING_RECORDS,
+  sumFunding,
+} from "@/app/lib/funding";
 
 const statusLabels: Record<DonationRequestStatus, string> = {
   pending: "Pending",
@@ -130,6 +136,18 @@ export default function DashboardPage() {
   const [actionSuccess, setActionSuccess] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<DonationRequest | null>(null);
+  // Demo funding total (frontend-only). Reads the same sessionStorage cache
+  // the /funding page writes, so a contribution made there shows up here.
+  const [fundingSummary, setFundingSummary] = useState(() => ({
+    total: sumFunding(MOCK_FUNDING_RECORDS),
+    count: MOCK_FUNDING_RECORDS.length,
+  }));
+
+  useEffect(() => {
+    const records = loadFundingRecords();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- sync demo funding total from sessionStorage after mount.
+    setFundingSummary({ total: sumFunding(records), count: records.length });
+  }, []);
 
   useEffect(() => {
     if (!isPending && !session) {
@@ -419,6 +437,40 @@ export default function DashboardPage() {
             )}
           </section>
         </div>
+
+        {/* Total funding (demo/frontend-only — reads the same local records as /funding). */}
+        {isStaff && (
+          <section className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">Funding statistics</p>
+                <h2 className="mt-2 text-lg font-bold text-zinc-900">Total funding</h2>
+                <p className="mt-1 text-sm text-zinc-500">
+                  Total contributions recorded on the funding page (demo data).
+                </p>
+              </div>
+              <Link
+                href="/funding"
+                className="inline-flex items-center self-start rounded-full border border-red-200 bg-red-50 px-4 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-100"
+              >
+                Open Funding page
+              </Link>
+            </div>
+
+            <div className="mt-5 grid gap-4 sm:grid-cols-2">
+              <div className="rounded-xl border border-zinc-200 bg-zinc-50/70 p-5">
+                <p className="text-sm font-medium text-zinc-600">Total funded</p>
+                <p className="mt-2 text-3xl font-bold text-zinc-900">{formatAmount(fundingSummary.total)}</p>
+                <p className="mt-2 text-xs text-zinc-500">All recorded funding (BDT).</p>
+              </div>
+              <div className="rounded-xl border border-zinc-200 bg-zinc-50/70 p-5">
+                <p className="text-sm font-medium text-zinc-600">Total contributions</p>
+                <p className="mt-2 text-3xl font-bold text-zinc-900">{fundingSummary.count}</p>
+                <p className="mt-2 text-xs text-zinc-500">Number of funding records.</p>
+              </div>
+            </div>
+          </section>
+        )}
 
         {/* Recent donation requests (hidden when none exist) */}
         {!isLoadingRequests && recentRequests.length > 0 && (
