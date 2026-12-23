@@ -100,13 +100,23 @@ export default function FundingPaymentPage() {
 
     setPayState("submitting");
     try {
-      // Calls the existing server payment init endpoint (no server-side refactor).
+      // Calls the existing server payment init endpoint.
       // The server creates the SSLCommerz session and returns a gateway URL.
       const endpoint = `${API_BASE_URL}${FUNDING_PAYMENT_INIT_ENDPOINT}`;
-      console.log("[payment] calling init endpoint:", endpoint);
+      const payload = {
+        amount,
+        currency: "BDT",
+        organizationName: ORGANIZATION_NAME,
+        userId,
+        name: userName,
+        email: userEmail,
+      };
+      console.log("[payment] calling init endpoint:", endpoint, payload);
 
       const response = await fetch(endpoint, {
-        method: "GET",
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
       });
 
       console.log("[payment] init response status:", response.status, response.statusText);
