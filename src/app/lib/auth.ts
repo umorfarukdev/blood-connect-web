@@ -2,7 +2,7 @@ import { betterAuth } from "better-auth";
 import { APIError, createAuthMiddleware, getAuthoritativeSessionFromCtx } from "better-auth/api";
 import { MongoClient } from "mongodb";
 import { mongodbAdapter } from "@better-auth/mongo-adapter";
-import { admin } from "better-auth/plugins";
+import { admin, jwt } from "better-auth/plugins";
 import { ac, adminPluginRoles } from "./admin-access";
 
 const client = new MongoClient(process.env.MONGODB_URI as string);
@@ -95,6 +95,7 @@ export const auth = betterAuth({
       roles: adminPluginRoles,
       defaultRole: "donor",
     }),
+    jwt()
   ],
   hooks: {
     // Runs before the Admin Plugin endpoints. Permission checks stay with

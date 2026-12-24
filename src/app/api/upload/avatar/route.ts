@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { auth } from "@/app/lib/auth";
 
 const ALLOWED_IMAGE_TYPES = [
   "image/jpeg",
@@ -14,6 +15,10 @@ function getString(value: unknown): string | undefined {
 
 export async function POST(request: Request) {
   try {
+    const session = await auth.api.getSession({ headers: request.headers });
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: "Please sign in to upload an image." }, { status: 401 });
+    }
     const formData = await request.formData();
     const file = formData.get("image");
 

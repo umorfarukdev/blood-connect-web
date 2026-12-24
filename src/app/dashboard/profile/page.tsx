@@ -69,6 +69,9 @@ function ProfileForm({ user }: { user: ProfileUser }) {
   const [status, setStatus] = useState<"idle" | "saving" | "success" | "error">(
     "idle",
   );
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string>(user.image?.trim() || "");
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
 
   // Continue with your existing handleChange, validate,
   // handleSave, handleCancel, and complete JSX here.
@@ -119,6 +122,32 @@ function ProfileForm({ user }: { user: ProfileUser }) {
     return Object.keys(validationErrors).length === 0;
   }
 
+  async function handleImageChange(file: File | null): Promise<void> {
+    setImageFile(file);
+    if (!file) {
+      setImagePreview(user.image?.trim() || "");
+      return;
+    }
+    setImagePreview(URL.createObjectURL(file));
+    setErrors((prev) => {
+      const { image: _image, ...rest } = prev;
+      void _image;
+      return rest;
+    });
+    setStatus("idle");
+  }
+
+  async function uploadAvatar(file: File): Promise<string> {
+    const form = new FormData();
+    form.set("image", file);
+    const res = await fetch("/api/upload/avatar", { method: "POST", body: form });
+    const body = (await res.json().catch(() => null)) as { url?: string; error?: string } | null;
+    if (!res.ok || !body?.url) {
+      throw new Error(body?.error ?? "Image upload failed. Please try again.");
+    }
+    return body.url;
+  }
+
   async function handleSave(): Promise<void> {
     if (!validate()) return;
 
@@ -126,25 +155,39 @@ function ProfileForm({ user }: { user: ProfileUser }) {
     setErrors({});
 
     try {
-      await updateProfile(user.id, {
+      let imageUrl = user.image?.trim() || undefined;
+      if (imageFile) {
+        setIsUploadingImage(true);
+        imageUrl = await uploadAvatar(imageFile);
+      }
+
+      await updateProfile({
         name: formData.name.trim(),
         bloodGroup: formData.bloodGroup,
         // Store the dataset's spelling so saved values match the dropdowns.
         district: canonicalDistrict(formData.district),
         upazila: canonicalUpazila(formData.district, formData.upazila),
+        ...(imageUrl ? { image: imageUrl } : {}),
       });
 
+      const changedImage = Boolean(imageFile);
+      setImageFile(null);
       setStatus("success");
       setIsEditing(false);
+      // Refresh so the Better Auth session/avatar updates across the app.
+      if (changedImage) {
+        window.location.reload();
+      }
     } catch (error) {
       setStatus("error");
-
       setErrors({
         general:
           error instanceof Error
             ? error.message
             : "Failed to update profile. Please try again.",
       });
+    } finally {
+      setIsUploadingImage(false);
     }
   }
 
@@ -157,6 +200,8 @@ function ProfileForm({ user }: { user: ProfileUser }) {
       upazila: user.upazila?.trim() || "",
     });
 
+    setImageFile(null);
+    setImagePreview(user.image?.trim() || "");
     setIsEditing(false);
     setErrors({});
     setStatus("idle");
@@ -198,20 +243,37 @@ function ProfileForm({ user }: { user: ProfileUser }) {
         <section className="mb-8 rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm sm:p-8">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
             {/* Avatar */}
-            <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full bg-red-600 text-2xl font-bold text-white ring-4 ring-red-100">
-              {user.image ? (
-                <Image
-                  src={user.image}
-                  alt={`${user.name}'s profile picture`}
-                  width={80}
-                  height={80}
-                  unoptimized
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                <span>
-                  {(user.name?.trim()?.charAt(0) || "U").toUpperCase()}
-                </span>
+            <div className="flex flex-col items-center gap-3">
+              <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full bg-red-600 text-2xl font-bold text-white ring-4 ring-red-100">
+                {imagePreview ? (
+                  <Image
+                    src={imagePreview}
+                    alt={`${user.name}'s profile picture`}
+                    width={80}
+                    height={80}
+                    unoptimized
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <span>
+                    {(user.name?.trim()?.charAt(0) || "U").toUpperCase()}
+                  </span>
+                )}
+              </div>
+              {isEditing && (
+                <label className="cursor-pointer text-xs font-semibold text-red-700 hover:text-red-800">
+                  Change photo
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    className="hidden"
+                    disabled={status === "saving" || isUploadingImage}
+                    onChange={(e) => {
+                      const file = e.target.files?.[0] ?? null;
+                      void handleImageChange(file);
+                    }}
+                  />
+                </label>
               )}
             </div>
 

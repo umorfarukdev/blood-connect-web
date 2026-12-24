@@ -115,6 +115,7 @@ export default function FundingPaymentPage() {
 
       const response = await fetch(endpoint, {
         method: "POST",
+        credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
@@ -122,10 +123,10 @@ export default function FundingPaymentPage() {
       console.log("[payment] init response status:", response.status, response.statusText);
 
       if (!response.ok) {
-        const errorBody = await response.text().catch(() => "");
+        const errorBody = await response.json().catch(() => null) as { message?: string } | null;
         console.error("[payment] init failed response body:", errorBody);
         setPayState("error");
-        setPayError("Could not start the payment. Please make sure the server is running and try again.");
+        setPayError(errorBody?.message ?? "Could not start the payment. Please try again.");
         return;
       }
 

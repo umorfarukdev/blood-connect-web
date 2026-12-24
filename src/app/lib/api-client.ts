@@ -90,12 +90,14 @@ interface ApiResponseBody<T> {
 
 /** Error thrown by the API client, carrying server field errors when present. */
 export class ApiError extends Error {
+  status?: number;
   fieldErrors?: Record<string, string>;
 
-  constructor(message: string, fieldErrors?: Record<string, string>) {
+  constructor(message: string, fieldErrors?: Record<string, string>, status?: number) {
     super(message);
     this.name = "ApiError";
     this.fieldErrors = fieldErrors;
+    this.status = status;
   }
 }
 
@@ -103,7 +105,14 @@ export class ApiError extends Error {
 async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(`${API_BASE_URL}${path}`, init);
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      credentials: "include",
+      ...init,
+      headers: {
+        ...(init?.body ? { "Content-Type": "application/json" } : {}),
+        ...(init?.headers ?? {}),
+      },
+    });
   } catch {
     throw new ApiError(
       "Could not reach the server. Please make sure the API is running, then try again.",
@@ -116,6 +125,7 @@ async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
     throw new ApiError(
       body?.message ?? "The server returned an error. Please try again.",
       body?.errors,
+      response.status,
     );
   }
 
@@ -126,28 +136,27 @@ async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 /** Creates a donation request through POST /api/v1/donation-requests.
- * `role` is the pre-JWT role query the backend uses to reject volunteers. */
+ * Identity/role are verified server-side from the Better Auth session. */
 export async function createDonationRequest(
   payload: CreateDonationRequestPayload,
-  role?: string,
+  _role?: string,
 ): Promise<void> {
-  const query = role ? `?role=${encodeURIComponent(role)}` : "";
-  await apiFetch<unknown>(`/donation-requests${query}`, {
+  void _role;
+  await apiFetch<unknown>(`/donation-requests`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
   });
 }
 
 /**
- * Gets the signed-in user's requests through GET /api/v1/donation-requests/my-requests.
- * Pre-JWT the API filters by requesterId; after JWT it will use the token user.
+ * Gets the signed-in user's requests (server uses verified session identity).
  */
 export async function getMyDonationRequests(
-  requesterId: string,
+  _requesterId?: string,
 ): Promise<DonationRequest[]> {
+  void _requesterId;
   const data = await apiFetch<unknown>(
-    `/donation-requests/my-requests?requesterId=${encodeURIComponent(requesterId)}&limit=100`,
+    `/donation-requests/my-requests?limit=100`,
   );
   return Array.isArray(data) ? data : [];
 }
@@ -159,20 +168,22 @@ export interface MyDonationRequestsResult {
 
 /** Gets the signed-in user's requests with pagination (real API). */
 export async function getMyDonationRequestsPaged(
-  requesterId: string,
+  _requesterId?: string,
   options: { page?: number; limit?: number } = {},
 ): Promise<MyDonationRequestsResult> {
+  void _requesterId;
   const params = new URLSearchParams({
-    requesterId,
     page: String(options.page ?? 1),
     limit: String(options.limit ?? 10),
   });
-  const response = await fetch(`${API_BASE_URL}/donation-requests/my-requests?${params.toString()}`);
+  const response = await fetch(`${API_BASE_URL}/donation-requests/my-requests?${params.toString()}`, {
+    credentials: "include",
+  });
   const body = (await response.json().catch(() => null)) as
-    | { data?: DonationRequest[]; meta?: AdminDonationRequestListMeta; message?: string }
+    | { data?: DonationRequest[]; meta?: AdminDonationRequestListMeta; message?: string; errors?: Record<string, string> }
     | null;
   if (!response.ok) {
-    throw new ApiError(body?.message ?? "Failed to load your requests.");
+    throw new ApiError(body?.message ?? "Failed to load your requests.", body?.errors, response.status);
   }
   return {
     items: Array.isArray(body?.data) ? body.data : [],
@@ -189,18 +200,15 @@ export async function getDonationRequestById(id: string): Promise<DonationReques
 export async function updateDonationRequest(
   id: string,
   payload: UpdateDonationRequestPayload,
-  requesterId?: string,
-  role?: string,
+  _requesterId?: string,
+  _role?: string,
 ): Promise<DonationRequest> {
-  const params = new URLSearchParams();
-  if (requesterId) params.set("requesterId", requesterId);
-  if (role) params.set("role", role);
-  const query = params.toString();
+  void _requesterId;
+  void _role;
   return apiFetch<DonationRequest>(
-    `/donation-requests/${encodeURIComponent(id)}${query ? `?${query}` : ""}`,
+    `/donation-requests/${encodeURIComponent(id)}`,
     {
       method: "PATCH",
-      headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     },
   );
@@ -209,15 +217,13 @@ export async function updateDonationRequest(
 /** Deletes one request through DELETE /api/v1/donation-requests/:id. */
 export async function deleteDonationRequest(
   id: string,
-  requesterId?: string,
-  role?: string,
+  _requesterId?: string,
+  _role?: string,
 ): Promise<void> {
-  const params = new URLSearchParams();
-  if (requesterId) params.set("requesterId", requesterId);
-  if (role) params.set("role", role);
-  const query = params.toString();
+  void _requesterId;
+  void _role;
   await apiFetch<unknown>(
-    `/donation-requests/${encodeURIComponent(id)}${query ? `?${query}` : ""}`,
+    `/donation-requests/${encodeURIComponent(id)}`,
     { method: "DELETE" },
   );
 }
@@ -461,18 +467,16 @@ export async function getPublicDonors(
 }
 
 /**
- * Updates the authenticated user's profile fields.
+ * Updates the authenticated user's own profile fields (server verifies session).
  * PATCH /api/v1/profile
- * Fields: name, bloodGroup, district, upazila (email is permanently read-only)
+ * Fields: name, bloodGroup, district, upazila, image (email/role/status are read-only).
  */
 export async function updateProfile(
-  userId: string,
-  payload: { name?: string; bloodGroup?: string; district?: string; upazila?: string },
+  payload: { name?: string; bloodGroup?: string; district?: string; upazila?: string; image?: string },
 ): Promise<void> {
   await apiFetch<unknown>("/profile", {
     method: "PATCH",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ userId, ...payload }),
+    body: JSON.stringify(payload),
   });
 }
 
@@ -516,4 +520,28 @@ export async function askChatbot(
       role ? { message, history, role } : { message, history },
     ),
   });
+}
+
+export type StatsPeriod = "daily" | "weekly" | "monthly";
+
+export interface DonationRequestStatsData {
+  period: StatsPeriod;
+  total: number;
+  byStatus: { pending: number; inprogress: number; done: number; canceled: number };
+  series: Array<{ label: string; total: number; pending: number; inprogress: number; done: number; canceled: number }>;
+}
+
+export interface PaymentStatsData {
+  period: StatsPeriod;
+  totalPaidAmount: number;
+  totalPaidCount: number;
+  series: Array<{ label: string; amount: number; count: number }>;
+}
+
+export async function getDonationRequestStats(period: StatsPeriod): Promise<DonationRequestStatsData> {
+  return apiFetch<DonationRequestStatsData>(`/donation-requests/stats?period=${encodeURIComponent(period)}`);
+}
+
+export async function getPaymentStats(period: StatsPeriod): Promise<PaymentStatsData> {
+  return apiFetch<PaymentStatsData>(`/payment/stats?period=${encodeURIComponent(period)}`);
 }

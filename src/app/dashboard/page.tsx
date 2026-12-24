@@ -19,6 +19,7 @@ import {
   formatAmount,
   sumFunding,
 } from "@/app/lib/funding";
+import { DashboardCharts } from "@/components/shared/dashboard-charts";
 
 const statusLabels: Record<DonationRequestStatus, string> = {
   pending: "Pending",
@@ -476,6 +477,8 @@ export default function DashboardPage() {
             </div>
           </section>
         )}
+
+        {isStaff && <DashboardCharts />}
 
         {/* Recent donation requests (hidden when none exist) */}
         {!isLoadingRequests && recentRequests.length > 0 && (

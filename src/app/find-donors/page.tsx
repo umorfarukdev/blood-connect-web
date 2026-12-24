@@ -31,40 +31,44 @@ export default function FindDonorsPage() {
   const [appliedFilters, setAppliedFilters] = useState<PublicDonorFilters>({});
 
   const [donors, setDonors] = useState<Donor[]>([]);
-  const [isLoadingList, setIsLoadingList] = useState(true);
+  const [hasSearched, setHasSearched] = useState(false);
+  const [isLoadingList, setIsLoadingList] = useState(false);
   const [loadError, setLoadError] = useState("");
 
   const hasActiveFilters = Boolean(
     appliedFilters.bloodGroup || appliedFilters.district || appliedFilters.upazila,
   );
 
-  // Load active donors whenever the applied filters change (initially: no filters)
+  // Load matching donors only after the user clicks Search.
   useEffect(() => {
+    if (!hasSearched) return;
     let cancelled = false;
     getPublicDonors(appliedFilters)
       .then((data) => {
         if (!cancelled) {
           setDonors(data);
           setLoadError("");
+          setIsLoadingList(false);
         }
       })
       .catch((err: unknown) => {
         if (!cancelled) {
           setLoadError(errorMessage(err, "Failed to load donors. Please try again."));
+          setDonors([]);
+          setIsLoadingList(false);
         }
-      })
-      .finally(() => {
-        if (!cancelled) setIsLoadingList(false);
       });
     return () => {
       cancelled = true;
     };
-  }, [appliedFilters]);
+  }, [appliedFilters, hasSearched]);
 
-  /** Search button: apply the draft filter values and reload the list. */
+  /** Search button: apply the draft filter values and load matching donors. */
   function handleSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setHasSearched(true);
     setIsLoadingList(true);
+    setLoadError("");
     setAppliedFilters({
       bloodGroup: draftBloodGroup || undefined,
       district: draftDistrict.trim() || undefined,
@@ -72,13 +76,16 @@ export default function FindDonorsPage() {
     });
   }
 
-  /** Reset button: clear every filter and show all active donors again. */
+  /** Reset button: clear filters and return to the initial form-only state. */
   function handleReset() {
     setDraftBloodGroup("");
     setDraftDistrict("");
     setDraftUpazila("");
-    setIsLoadingList(true);
     setAppliedFilters({});
+    setDonors([]);
+    setLoadError("");
+    setHasSearched(false);
+    setIsLoadingList(false);
   }
 
   /** Error state button: reload with the same applied filters. */
@@ -97,9 +104,11 @@ export default function FindDonorsPage() {
             Find Donors
           </h1>
           <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-            {isLoadingList
-              ? "Loading donors..."
-              : `${donors.length} active donor${donors.length === 1 ? "" : "s"} available to help.`}
+            {!hasSearched
+              ? "Select blood group, district, and upazila, then click Search."
+              : isLoadingList
+                ? "Searching donors..."
+                : `${donors.length} matching donor${donors.length === 1 ? "" : "s"} found.`}
           </p>
         </div>
 
@@ -188,7 +197,7 @@ export default function FindDonorsPage() {
           </div>
         </form>
 
-        {hasActiveFilters && !isLoadingList && (
+        {hasSearched && hasActiveFilters && !isLoadingList && (
           <p className="mt-4 text-sm text-zinc-500 dark:text-zinc-400">
             Showing active donors
             {appliedFilters.bloodGroup ? ` with blood group ${appliedFilters.bloodGroup}` : ""}
@@ -197,8 +206,14 @@ export default function FindDonorsPage() {
           </p>
         )}
 
-        {/* Loading skeleton */}
-        {isLoadingList ? (
+        {!hasSearched ? (
+          <div className="mt-6 rounded-2xl border border-dashed border-zinc-300 bg-white p-8 text-center dark:border-zinc-700 dark:bg-zinc-900">
+            <p className="text-lg font-semibold text-zinc-900 dark:text-white">Search for donors</p>
+            <p className="mx-auto mt-2 max-w-md text-sm text-zinc-500 dark:text-zinc-400">
+              Choose a blood group, district, and upazila, then click Search to see matching active donors.
+            </p>
+          </div>
+        ) : isLoadingList ? (
           <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-hidden="true">
             {[0, 1, 2].map((index) => (
               <div
@@ -225,22 +240,20 @@ export default function FindDonorsPage() {
           /* Empty state */
           <div className="mt-6 rounded-2xl border border-zinc-200 bg-white p-8 text-center sm:p-12 dark:border-zinc-800 dark:bg-zinc-900">
             <p className="text-lg font-semibold text-zinc-900 dark:text-white">
-              {hasActiveFilters ? "No donors match your filters" : "No active donors yet"}
+              No matching donors found
             </p>
             <p className="mx-auto mt-2 max-w-md text-sm text-zinc-500 dark:text-zinc-400">
               {hasActiveFilters
-                ? "Try a different blood group, district, or upazila — or reset the filters to see every active donor."
-                : "No active donor with a complete blood group, district, and upazila profile is available right now. Donors will appear here after they register with those details."}
+                ? "No active donors match the selected blood group, district, and upazila. Try changing your filters."
+                : "No active donors are available right now. Try again later or search with specific filters."}
             </p>
-            {hasActiveFilters && (
-              <button
-                type="button"
-                onClick={handleReset}
-                className="mt-5 rounded-lg bg-red-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-red-700"
-              >
-                Reset Filters
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={handleReset}
+              className="mt-5 rounded-lg bg-red-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-red-700"
+            >
+              Reset Form
+            </button>
           </div>
         ) : (
           /* Donor cards — only public fields: name, blood group, district, upazila */
