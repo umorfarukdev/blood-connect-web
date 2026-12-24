@@ -1,11 +1,6 @@
-// Temporary frontend funding data + helpers.
-//
-// TODO(FUNDING): no funding/payment backend exists yet. When it does, replace
-// MOCK_FUNDING_RECORDS and fetchFundingRecords() with real API calls.
-// The payment page (/payment) is ready to redirect to a real
-// SSLCommerz session once the backend init endpoint returns a gatewayUrl.
+import { API_BASE_URL } from "@/app/lib/api-client";
 
-/** Which gateway the Give Fund checkout UI simulates. */
+/** Which gateway the Give Fund checkout UI supports. */
 export type PaymentProvider = "sslcommerz" | "stripe";
 
 /** One funding contribution as shown in the funding table. */
@@ -19,157 +14,41 @@ export interface FundingRecord {
   provider?: PaymentProvider;
 }
 
-/** Sample contributions shown until the funding API is available. */
-export const MOCK_FUNDING_RECORDS: FundingRecord[] = [
-  { id: "fund-1", userName: "Ayesha Rahman", amount: 1500, date: "2026-12-18", provider: "sslcommerz" },
-  { id: "fund-2", userName: "Tanvir Hasan", amount: 500, date: "2026-12-15", provider: "stripe" },
-  { id: "fund-3", userName: "Nusrat Jahan", amount: 2500, date: "2026-12-09", provider: "sslcommerz" },
-  { id: "fund-4", userName: "Mehedi Hasan", amount: 1000, date: "2026-11-28", provider: "sslcommerz" },
-  { id: "fund-5", userName: "Farhana Akter", amount: 750, date: "2026-11-21", provider: "stripe" },
-  { id: "fund-6", userName: "Sabbir Ahmed", amount: 3000, date: "2026-11-05", provider: "sslcommerz" },
-];
-
 /** Contribution limits enforced by the Give Fund form (BDT). */
 export const MIN_FUNDING_AMOUNT = 10;
 export const MAX_FUNDING_AMOUNT = 1_000_000;
 
-/** Session-scoped cache so new contributions show up on every page. */
-const STORAGE_KEY = "bloodconnect.funding.records";
-
 /**
  * Existing server payment-init endpoint (mounted at /api/v1/payment/init).
  * The frontend calls this on Pay; the server returns a SSLCommerz gateway URL.
- * (Server-side is intentionally unchanged for now.)
  */
 export const FUNDING_PAYMENT_INIT_ENDPOINT = "/payment/init";
 
-/** Status returned to /funding after the (mock) gateway redirect. */
-export type FundingReturnStatus = "success" | "failed" | "cancelled";
+type PaymentApiRecord = {
+  _id?: string;
+  userName?: string;
+  amount?: number;
+  createdAt?: string;
+  provider?: string;
+};
 
-/** A pending contribution saved before redirecting to the (mock) gateway. */
-export interface PendingFunding {
-  tranId: string;
-  userName: string;
-  amount: number;
-  provider: PaymentProvider;
-  date: string;
-}
-
-const PENDING_KEY = "bloodconnect.funding.pending";
-
-export function savePendingFunding(pending: PendingFunding): void {
-  if (typeof window === "undefined") return;
-  try {
-    window.sessionStorage.setItem(PENDING_KEY, JSON.stringify(pending));
-  } catch {
-    // Storage unavailable; the redirect can still proceed.
+/** Loads funding records from the database (via API). */
+export async function fetchFundingRecords(): Promise<FundingRecord[]> {
+  const response = await fetch(`${API_BASE_URL}/payment`, { cache: "no-store" });
+  if (!response.ok) {
+    throw new Error("Failed to load funding records");
   }
-}
 
-export function loadPendingFunding(): PendingFunding | null {
-  if (typeof window === "undefined") return null;
-  try {
-    const raw = window.sessionStorage.getItem(PENDING_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as Partial<PendingFunding>;
-    if (
-      typeof parsed.tranId === "string" &&
-      typeof parsed.userName === "string" &&
-      typeof parsed.amount === "number" &&
-      (parsed.provider === "sslcommerz" || parsed.provider === "stripe") &&
-      typeof parsed.date === "string"
-    ) {
-      return parsed as PendingFunding;
-    }
-    return null;
-  } catch {
-    return null;
-  }
-}
+  const json = (await response.json()) as { data?: PaymentApiRecord[] };
+  const items = Array.isArray(json.data) ? json.data : [];
 
-export function clearPendingFunding(): void {
-  if (typeof window === "undefined") return;
-  try {
-    window.sessionStorage.removeItem(PENDING_KEY);
-  } catch {
-    // ignore
-  }
-}
-
-
-/** Parses the gateway return params from /funding?payment=... */
-export function parseFundingReturn(search: string): {
-  status: FundingReturnStatus;
-  tranId: string;
-  amount: number | null;
-  name: string;
-} | null {
-  const params = new URLSearchParams(search);
-  const rawStatus = params.get("payment");
-  if (rawStatus !== "success" && rawStatus !== "failed" && rawStatus !== "cancelled") {
-    return null;
-  }
-  const amountRaw = params.get("amount");
-  const amountNum = amountRaw ? Number(amountRaw) : NaN;
-  return {
-    status: rawStatus,
-    tranId: params.get("tran_id") ?? "",
-    amount: Number.isFinite(amountNum) ? amountNum : null,
-    name: params.get("name") ?? "",
-  };
-}
-
-function isFundingRecord(value: unknown): value is FundingRecord {
-  if (typeof value !== "object" || value === null) return false;
-  const candidate = value as {
-    id?: unknown;
-    userName?: unknown;
-    amount?: unknown;
-    date?: unknown;
-    provider?: unknown;
-  };
-  return (
-    typeof candidate.id === "string" &&
-    typeof candidate.userName === "string" &&
-    typeof candidate.amount === "number" &&
-    typeof candidate.date === "string" &&
-    (candidate.provider === undefined ||
-      candidate.provider === "sslcommerz" ||
-      candidate.provider === "stripe")
-  );
-}
-
-/** Reads the cached records (falls back to the mock data). */
-export function loadFundingRecords(): FundingRecord[] {
-  if (typeof window === "undefined") return MOCK_FUNDING_RECORDS;
-  try {
-    const raw = window.sessionStorage.getItem(STORAGE_KEY);
-    if (!raw) return MOCK_FUNDING_RECORDS;
-    const parsed: unknown = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.filter(isFundingRecord) : MOCK_FUNDING_RECORDS;
-  } catch {
-    return MOCK_FUNDING_RECORDS;
-  }
-}
-
-/** Persists the records for the rest of this browser session. */
-export function saveFundingRecords(records: FundingRecord[]): void {
-  if (typeof window === "undefined") return;
-  try {
-    window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(records));
-  } catch {
-    // Storage unavailable (private mode/quota) — the page state still works.
-  }
-}
-
-/**
- * Loads the funding records. Mocked with a short delay so the UI exercises its
- * real loading state; TODO(FUNDING): swap for the API call when the backend lands.
- */
-export function fetchFundingRecords(): Promise<FundingRecord[]> {
-  return new Promise((resolve) => {
-    window.setTimeout(() => resolve(loadFundingRecords()), 400);
-  });
+  return items.map((item) => ({
+    id: item._id ?? "",
+    userName: item.userName ?? "Unknown",
+    amount: typeof item.amount === "number" ? item.amount : 0,
+    date: typeof item.createdAt === "string" ? item.createdAt.slice(0, 10) : "",
+    provider: item.provider === "sslcommerz" || item.provider === "stripe" ? item.provider : undefined,
+  }));
 }
 
 /** Sum of all contributions, in BDT. */

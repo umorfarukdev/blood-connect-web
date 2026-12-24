@@ -15,9 +15,8 @@ import {
   type DonationRequestStatus,
 } from "@/app/lib/api-client";
 import {
+  fetchFundingRecords,
   formatAmount,
-  loadFundingRecords,
-  MOCK_FUNDING_RECORDS,
   sumFunding,
 } from "@/app/lib/funding";
 
@@ -136,17 +135,23 @@ export default function DashboardPage() {
   const [actionSuccess, setActionSuccess] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<DonationRequest | null>(null);
-  // Demo funding total (frontend-only). Reads the same sessionStorage cache
-  // the /funding page writes, so a contribution made there shows up here.
-  const [fundingSummary, setFundingSummary] = useState(() => ({
-    total: sumFunding(MOCK_FUNDING_RECORDS),
-    count: MOCK_FUNDING_RECORDS.length,
-  }));
+  // Funding total from database (same source as /funding page).
+  const [fundingSummary, setFundingSummary] = useState({ total: 0, count: 0 });
 
   useEffect(() => {
-    const records = loadFundingRecords();
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- sync demo funding total from sessionStorage after mount.
-    setFundingSummary({ total: sumFunding(records), count: records.length });
+    let cancelled = false;
+    void fetchFundingRecords()
+      .then((records) => {
+        if (!cancelled) {
+          setFundingSummary({ total: sumFunding(records), count: records.length });
+        }
+      })
+      .catch(() => {
+        // Keep zeros if funding records cannot be loaded.
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   useEffect(() => {
@@ -446,7 +451,7 @@ export default function DashboardPage() {
                 <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">Funding statistics</p>
                 <h2 className="mt-2 text-lg font-bold text-zinc-900">Total funding</h2>
                 <p className="mt-1 text-sm text-zinc-500">
-                  Total contributions recorded on the funding page (demo data).
+                  Total contributions recorded on the funding page.
                 </p>
               </div>
               <Link

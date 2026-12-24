@@ -5,24 +5,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "@/app/lib/auth-client";
 import {
-  clearPendingFunding,
   fetchFundingRecords,
   formatAmount,
   formatFundingDate,
-  loadFundingRecords,
-  loadPendingFunding,
-  parseFundingReturn,
-  saveFundingRecords,
   sumFunding,
   type FundingRecord,
-  type FundingReturnStatus,
 } from "@/app/lib/funding";
-
-type ReturnNotice = {
-  status: FundingReturnStatus;
-  amount: number | null;
-  name: string;
-};
 
 function StatBox({
   label,
@@ -48,17 +36,6 @@ function StatBox({
   );
 }
 
-function todayISO(): string {
-  return new Date().toISOString().slice(0, 10);
-}
-
-function makeRecordId(): string {
-  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
-    return `fund-${crypto.randomUUID()}`;
-  }
-  return `fund-${Date.now()}`;
-}
-
 export default function FundingPortal() {
   const router = useRouter();
   const { data: session, isPending } = useSession();
@@ -67,7 +44,6 @@ export default function FundingPortal() {
   const [records, setRecords] = useState<FundingRecord[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
-  const [returnNotice, setReturnNotice] = useState<ReturnNotice | null>(null);
 
   // Private page: guests go to login.
   useEffect(() => {
@@ -76,14 +52,10 @@ export default function FundingPortal() {
     }
   }, [isPending, user, router]);
 
-  // Load mock records (simulated delay) once the user is known.
+  // Load funding records from database.
   useEffect(() => {
     if (isPending || !user) return;
     let cancelled = false;
-    const cached = loadFundingRecords();
-    if (cancelled) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- hydrate from sessionStorage after auth resolves.
-    setRecords(cached);
 
     void fetchFundingRecords()
       .then((data) => {
@@ -102,58 +74,6 @@ export default function FundingPortal() {
     return () => {
       cancelled = true;
     };
-  }, [isPending, user]);
-
-  // Handle return from payment gateway: /funding?payment=...
-  useEffect(() => {
-    if (isPending || !user) return;
-    if (typeof window === "undefined") return;
-
-    const parsed = parseFundingReturn(window.location.search);
-    if (!parsed) return;
-
-    const pending = loadPendingFunding();
-
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- apply gateway return state once after mount.
-    setReturnNotice({
-      status: parsed.status,
-      amount: parsed.amount ?? pending?.amount ?? null,
-      name: parsed.name || pending?.userName || "",
-    });
-
-    if (parsed.status === "success") {
-      const currentRecords = loadFundingRecords();
-      const alreadyRecorded = parsed.tranId
-        ? currentRecords.some((record) => record.id === parsed.tranId)
-        : false;
-
-      if (!alreadyRecorded) {
-        const amount = parsed.amount ?? pending?.amount;
-        const userName = (
-          parsed.name ||
-          pending?.userName ||
-          (typeof user.name === "string" ? user.name : "") ||
-          "You"
-        ).trim();
-        if (typeof amount === "number" && Number.isFinite(amount) && amount > 0) {
-          const newRecord: FundingRecord = {
-            id: parsed.tranId || makeRecordId(),
-            userName,
-            amount,
-            date: pending?.date || todayISO(),
-            provider: pending?.provider ?? "sslcommerz",
-          };
-          const next = [newRecord, ...currentRecords];
-          saveFundingRecords(next);
-          setRecords(next);
-        }
-      }
-      clearPendingFunding();
-    } else {
-      clearPendingFunding();
-    }
-
-    window.history.replaceState({}, "", window.location.pathname);
   }, [isPending, user]);
 
   const totalAmount = useMemo(() => sumFunding(records), [records]);
@@ -197,45 +117,7 @@ export default function FundingPortal() {
             </Link>
           </div>
 
-          {returnNotice ? (
-            <div
-              className={`mt-6 rounded-2xl border px-4 py-4 text-sm ${
-                returnNotice.status === "success"
-                  ? "border-green-200 bg-green-50 text-green-800"
-                  : returnNotice.status === "cancelled"
-                    ? "border-amber-200 bg-amber-50 text-amber-900"
-                    : "border-red-200 bg-red-50 text-red-700"
-              }`}
-              role="status"
-              aria-live="polite"
-            >
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                <div>
-                  <p className="font-semibold">
-                    {returnNotice.status === "success"
-                      ? "Payment successful"
-                      : returnNotice.status === "cancelled"
-                        ? "Payment cancelled"
-                        : "Payment failed"}
-                  </p>
-                  <p className="mt-1 leading-6">
-                    {returnNotice.status === "success"
-                      ? `Your contribution${returnNotice.amount ? ` of ${formatAmount(returnNotice.amount)}` : ""} was recorded.`
-                      : returnNotice.status === "cancelled"
-                        ? "You cancelled the payment. No contribution was recorded."
-                        : "The payment could not be completed. No contribution was recorded. Please try again."}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setReturnNotice(null)}
-                  className="shrink-0 self-start rounded-md px-2 py-1 text-xs font-semibold underline underline-offset-2 hover:no-underline"
-                >
-                  Dismiss
-                </button>
-              </div>
-            </div>
-          ) : null}
+
 
           <div className="mt-8 grid gap-4 sm:grid-cols-3">
             <StatBox
@@ -328,8 +210,7 @@ export default function FundingPortal() {
           </div>
 
           <p className="mt-8 text-xs leading-6 text-zinc-500">
-            <span className="font-semibold text-zinc-700">Note:</span> Funding records shown here are demo data for
-            now. The real SSLCommerz payment gateway will be connected later.
+            <span className="font-semibold text-zinc-700">Note:</span> Funding records are loaded from the database.
           </p>
         </div>
       </div>
