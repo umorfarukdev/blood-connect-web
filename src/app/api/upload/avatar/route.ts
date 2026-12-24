@@ -99,7 +99,12 @@ export async function POST(request: Request) {
       url,
     });
   } catch (error) {
-    console.error("ImgBB avatar upload error:", error);
+    // Message only - a raw fetch error could embed the request URL, which
+    // carries the ImgBB key as a query parameter.
+    console.error(
+      "ImgBB avatar upload error:",
+      error instanceof Error ? error.message : "unknown error",
+    );
 
     return NextResponse.json(
       { error: "Image upload failed. Please try again." },

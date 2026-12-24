@@ -170,8 +170,10 @@ function clearAuthToken(): void {
 /**
  * fetch() for the API with `Authorization: Bearer <jwt>` attached.
  * On a 401 with a cached token, refreshes the token once and retries.
+ * Exported for shared callers (e.g. funding records) so auth handling
+ * stays in one place.
  */
-async function authorizedFetch(path: string, init?: RequestInit): Promise<Response> {
+export async function authorizedFetch(path: string, init?: RequestInit): Promise<Response> {
   const token = await getAuthToken();
 
   const doFetch = (accessToken: string | null): Promise<Response> =>

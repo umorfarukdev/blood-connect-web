@@ -102,14 +102,12 @@ export default function FundingPaymentPage() {
     try {
       // Calls the existing server payment init endpoint.
       // The server creates the SSLCommerz session and returns a gateway URL.
+      // Identity (userId/name/email) comes from the verified JWT server-side;
+      // only the amount and organization label are sent from here.
       const endpoint = `${API_BASE_URL}${FUNDING_PAYMENT_INIT_ENDPOINT}`;
       const payload = {
         amount,
-        currency: "BDT",
         organizationName: ORGANIZATION_NAME,
-        userId,
-        name: userName,
-        email: userEmail,
       };
       console.log("[payment] calling init endpoint:", endpoint, payload);
 

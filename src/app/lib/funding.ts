@@ -1,4 +1,4 @@
-import { API_BASE_URL } from "@/app/lib/api-client";
+import { authorizedFetch } from "@/app/lib/api-client";
 
 /** Which gateway the Give Fund checkout UI supports. */
 export type PaymentProvider = "sslcommerz" | "stripe";
@@ -32,9 +32,13 @@ type PaymentApiRecord = {
   provider?: string;
 };
 
-/** Loads funding records from the database (via API). */
+/**
+ * Loads funding records from the database (via API).
+ * The endpoint requires backend JWT auth, so the request goes through
+ * authorizedFetch which attaches the Bearer token and refreshes on 401.
+ */
 export async function fetchFundingRecords(): Promise<FundingRecord[]> {
-  const response = await fetch(`${API_BASE_URL}/payment`, { cache: "no-store" });
+  const response = await authorizedFetch("/payment", { cache: "no-store" });
   if (!response.ok) {
     throw new Error("Failed to load funding records");
   }
