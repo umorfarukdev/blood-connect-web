@@ -9,9 +9,11 @@ BloodConnect is a full-stack blood donation platform that connects blood donors 
 
 ## 🌐 Live Links
 
-- **Frontend:** YOUR_FRONTEND_LIVE_URL
-- **Backend API:** YOUR_BACKEND_LIVE_URL
-- **GitHub Repository:** YOUR_GITHUB_REPOSITORY_URL
+- **Frontend: https://blood-connect-web-taupe.vercel.app
+- **Backend API: https://blood-connect-api-five.vercel.app
+- **GitHub Repository - Frontend: https://github.com/umorfarukdev/blood-connect-web
+- **GitHub Repository - Backend: https://github.com/umorfarukdev/blood-connect-api
+- Fullstack Live-link: https://blood-connect-web-taupe.vercel.app/
 
 ---
 
