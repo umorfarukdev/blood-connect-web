@@ -21,8 +21,8 @@ export type BloodGroup =
   | "O-";
 
 export interface CreateDonationRequestPayload {
-  // Pre-JWT: identity comes from the Better Auth session on the client.
-  // After JWT is added, the API must take this from the verified token instead.
+  // Identity fields are still sent for backward compatibility, but the API
+  // ignores them and derives identity from the verified Better Auth JWT.
   requesterId: string;
   requesterName: string;
   requesterEmail: string;
@@ -101,23 +101,117 @@ export class ApiError extends Error {
   }
 }
 
-/** One API call: returns the response `data`, or throws an ApiError with a friendly message. */
-async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
-  let response: Response;
+// ---------------------------------------------------------------------------
+// Better Auth JWT
+// ---------------------------------------------------------------------------
+// The Express API verifies Bearer JWTs server-side (JWKS published by the
+// Better Auth `jwt()` plugin). The token is minted by Better Auth's
+// GET /api/auth/token endpoint (backed by the signed-in session cookie),
+// cached until near its `exp`, and attached to every API request.
+
+const AUTH_TOKEN_ENDPOINT = `${
+  (process.env.NEXT_PUBLIC_AUTH_URL ?? "").replace(/\/+$/, "") ||
+  (typeof window !== "undefined" ? window.location.origin : "")
+}/api/auth/token`;
+
+let cachedToken: { value: string; expiresAt: number } | null = null;
+
+/** Reads the `exp` claim (epoch seconds) from a JWT without decoding as latin1. */
+function tokenExpiry(token: string): number | null {
   try {
-    response = await fetch(`${API_BASE_URL}${path}`, {
+    const part = token.split(".")[1];
+    if (!part) return null;
+    const b64 = part.replace(/-/g, "+").replace(/_/g, "/");
+    const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+    const payload = JSON.parse(new TextDecoder().decode(bytes)) as { exp?: unknown };
+    return typeof payload.exp === "number" ? payload.exp * 1000 : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Returns a valid Better Auth JWT, or null when the user is not signed in
+ * (or the auth server is unreachable). Cached until shortly before expiry.
+ */
+export async function getAuthToken(): Promise<string | null> {
+  if (typeof window === "undefined") return null;
+  const now = Date.now();
+  if (cachedToken && cachedToken.expiresAt - now > 15_000) {
+    return cachedToken.value;
+  }
+  try {
+    const response = await fetch(AUTH_TOKEN_ENDPOINT, { credentials: "include" });
+    if (!response.ok) {
+      cachedToken = null;
+      return null;
+    }
+    const body = (await response.json().catch(() => null)) as { token?: unknown } | null;
+    const token = typeof body?.token === "string" && body.token ? body.token : null;
+    if (!token) {
+      cachedToken = null;
+      return null;
+    }
+    cachedToken = {
+      value: token,
+      expiresAt: tokenExpiry(token) ?? now + 5 * 60_000,
+    };
+    return token;
+  } catch {
+    return cachedToken?.value ?? null;
+  }
+}
+
+/** Drops the cached JWT so the next call fetches a fresh one (after a 401). */
+function clearAuthToken(): void {
+  cachedToken = null;
+}
+
+/**
+ * fetch() for the API with `Authorization: Bearer <jwt>` attached.
+ * On a 401 with a cached token, refreshes the token once and retries.
+ */
+async function authorizedFetch(path: string, init?: RequestInit): Promise<Response> {
+  const token = await getAuthToken();
+
+  const doFetch = (accessToken: string | null): Promise<Response> =>
+    fetch(`${API_BASE_URL}${path}`, {
       credentials: "include",
       ...init,
       headers: {
         ...(init?.body ? { "Content-Type": "application/json" } : {}),
+        ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
         ...(init?.headers ?? {}),
       },
     });
+
+  let response: Response;
+  try {
+    response = await doFetch(token);
   } catch {
     throw new ApiError(
       "Could not reach the server. Please make sure the API is running, then try again.",
     );
   }
+
+  if (response.status === 401 && token) {
+    clearAuthToken();
+    const freshToken = await getAuthToken();
+    if (freshToken && freshToken !== token) {
+      try {
+        response = await doFetch(freshToken);
+      } catch {
+        // Keep the original 401 response; the caller reports it below.
+      }
+    }
+  }
+
+  return response;
+}
+
+/** One API call: returns the response `data`, or throws an ApiError with a friendly message. */
+async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await authorizedFetch(path, init);
 
   const body = (await response.json().catch(() => null)) as ApiResponseBody<T> | null;
 
@@ -176,9 +270,7 @@ export async function getMyDonationRequestsPaged(
     page: String(options.page ?? 1),
     limit: String(options.limit ?? 10),
   });
-  const response = await fetch(`${API_BASE_URL}/donation-requests/my-requests?${params.toString()}`, {
-    credentials: "include",
-  });
+  const response = await authorizedFetch(`/donation-requests/my-requests?${params.toString()}`);
   const body = (await response.json().catch(() => null)) as
     | { data?: DonationRequest[]; meta?: AdminDonationRequestListMeta; message?: string; errors?: Record<string, string> }
     | null;

@@ -83,7 +83,8 @@ function ProfileForm({ user }: { user: ProfileUser }) {
     }));
 
     setErrors((prev) => {
-      const { [field]: removedError, ...rest } = prev;
+      const rest = { ...prev };
+      delete rest[field];
       return rest;
     });
 

@@ -4,7 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "@/app/lib/auth-client";
-import { API_BASE_URL } from "@/app/lib/api-client";
+import { API_BASE_URL, getAuthToken } from "@/app/lib/api-client";
 import {
   formatAmount,
   FUNDING_PAYMENT_INIT_ENDPOINT,
@@ -113,10 +113,15 @@ export default function FundingPaymentPage() {
       };
       console.log("[payment] calling init endpoint:", endpoint, payload);
 
+      // The API verifies this Better Auth JWT server-side before initiating.
+      const token = await getAuthToken();
       const response = await fetch(endpoint, {
         method: "POST",
         credentials: "include",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
         body: JSON.stringify(payload),
       });
 
