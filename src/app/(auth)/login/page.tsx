@@ -2,9 +2,11 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
+import AlertMessage from "@/components/shared/alert-message";
 import { useRouter } from "next/navigation";
 import { signIn } from "@/app/lib/auth-client";
 import PasswordInput from "@/components/shared/password-input";
+import { toast } from "react-toastify";
 
 // Shared Tailwind classes so every input looks the same
 const inputClass =
@@ -28,11 +30,15 @@ export default function LoginPage() {
 
     // --- Client-side validation (server validates again) ---
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      setError("Please enter a valid email address.");
+      const msg = "Please enter a valid email address.";
+      setError(msg);
+      toast.error(msg);
       return;
     }
     if (!password) {
-      setError("Please enter your password.");
+      const msg = "Please enter your password.";
+      setError(msg);
+      toast.error(msg);
       return;
     }
 
@@ -44,19 +50,25 @@ export default function LoginPage() {
       });
 
       if (error) {
-        setError(error.message ?? "Login failed. Please try again.");
+        const msg = error.message ?? "Login failed. Please try again.";
+        setError(msg);
+        toast.error(msg);
         setIsLoading(false);
         return;
       }
 
-      setSuccess("Logged in successfully. Redirecting you...");
+      const msg = "Logged in successfully. Redirecting you...";
+      setSuccess(msg);
+      toast.success("Logged in successfully.");
       // No dashboard page yet, so redirect to the home page.
       window.setTimeout(() => {
         router.push("/");
         router.refresh();
       }, 1000);
     } catch {
-      setError("Something went wrong. Please try again.");
+      const msg = "Something went wrong. Please try again.";
+      setError(msg);
+      toast.error(msg);
       setIsLoading(false);
     }
   }
@@ -75,19 +87,8 @@ export default function LoginPage() {
         </p>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
-          {error && (
-            <p
-              role="alert"
-              className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-950 dark:text-red-300"
-            >
-              {error}
-            </p>
-          )}
-          {success && (
-            <p className="rounded-lg bg-green-50 px-4 py-3 text-sm text-green-700 dark:bg-green-950 dark:text-green-300">
-              {success}
-            </p>
-          )}
+          {error && <AlertMessage type="error" message={error} />}
+          {success && <AlertMessage type="success" message={success} />}
 
           <div>
             <label htmlFor="email" className={labelClass}>

@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import Link from "next/link";
+import AlertMessage from "@/components/shared/alert-message";
+import { toast } from "react-toastify";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { signUp } from "@/app/lib/auth-client";
@@ -138,19 +140,19 @@ export default function RegisterPage() {
 
     // --- Client-side validation (server validates again) ---
     if (!name.trim()) {
-      setError("Please enter your name.");
+      { const msg="Please enter your name."; setError(msg); toast.error(msg); }
       return;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      setError("Please enter a valid email address.");
+      { const msg="Please enter a valid email address."; setError(msg); toast.error(msg); }
       return;
     }
     if (password.length < 8) {
-      setError("Password must be at least 8 characters long.");
+      { const msg="Password must be at least 8 characters long."; setError(msg); toast.error(msg); }
       return;
     }
     if (password !== confirmPassword) {
-      setError("Passwords do not match.");
+      { const msg="Passwords do not match."; setError(msg); toast.error(msg); }
       return;
     }
 
@@ -196,19 +198,19 @@ export default function RegisterPage() {
       });
 
       if (error) {
-        setError(error.message ?? "Registration failed. Please try again.");
+        { const msg = error.message ?? "Registration failed. Please try again."; setError(msg); toast.error(msg); }
         setIsLoading(false);
         return;
       }
 
-      setSuccess("Account created successfully. Redirecting you...");
+      { const msg="Account created successfully. Redirecting you..."; setSuccess(msg); toast.success("Account created successfully."); }
       // Registration also signs the user in, so go to the home page.
       window.setTimeout(() => {
         router.push("/");
         router.refresh();
       }, 1000);
     } catch {
-      setError("Something went wrong. Please try again.");
+      { const msg="Something went wrong. Please try again."; setError(msg); toast.error(msg); }
       setIsLoading(false);
     }
   }

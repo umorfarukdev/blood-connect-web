@@ -1,4 +1,7 @@
+﻿"use client";
+
 import Link from "next/link";
+import { useSession } from "@/app/lib/auth-client";
 
 function BloodDropIcon() {
   return (
@@ -75,10 +78,16 @@ const quickLinks = [
   { label: "Donation Requests", href: "/donation-requests" },
   { label: "Search Donors", href: "/find-donors" },
   { label: "Funding", href: "/funding" },
-  { label: "Create Request", href: "/dashboard/create-donation-request" },
 ];
 
 export default function Footer() {
+  const { data: session, isPending } = useSession();
+  const user = session?.user;
+
+  // Match navbar behavior: show Funding only when authenticated; hide while loading.
+  const visibleQuickLinks = quickLinks.filter(
+    (link) => link.href !== "/funding" || (!isPending && !!user),
+  );
   return (
     <footer className="border-t border-zinc-200 bg-zinc-950 text-zinc-300">
       <div className="mx-auto grid w-full max-w-7xl gap-10 px-4 py-12 sm:px-6 lg:grid-cols-4 lg:px-8">
@@ -133,7 +142,7 @@ export default function Footer() {
             Quick Links
           </h3>
           <ul className="mt-4 space-y-3">
-            {quickLinks.map((link) => (
+            {visibleQuickLinks.map((link) => (
               <li key={link.href + link.label}>
                 <Link
                   href={link.href}
@@ -190,14 +199,14 @@ export default function Footer() {
           </p>
           <div className="mt-5 flex flex-col gap-3">
             <Link
-              href="/register"
-              className="inline-flex items-center justify-center rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700"
+              href={!isPending && user ? "/dashboard" : "/register"}
+              className="inline-flex w-full items-center justify-center rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700"
             >
-              Join as a Donor
+              {!isPending && user ? "Go to Dashboard" : "Join as a Donor"}
             </Link>
             <Link
               href="/find-donors"
-              className="inline-flex items-center justify-center rounded-lg border border-zinc-700 px-4 py-2.5 text-sm font-semibold text-zinc-200 transition hover:border-red-500 hover:text-white"
+              className="inline-flex w-full items-center justify-center rounded-lg border border-zinc-700 px-4 py-2.5 text-sm font-semibold text-zinc-200 transition hover:border-red-500 hover:text-white"
             >
               Search Donors
             </Link>
@@ -207,7 +216,7 @@ export default function Footer() {
 
       <div className="border-t border-zinc-800">
         <div className="mx-auto flex w-full max-w-7xl flex-col items-center justify-between gap-3 px-4 py-5 text-xs text-zinc-500 sm:flex-row sm:px-6 lg:px-8">
-          <p>© {new Date().getFullYear()} BloodConnect. All rights reserved.</p>
+          <p>Â© {new Date().getFullYear()} BloodConnect. All rights reserved.</p>
           <p className="text-center">
             Made with care to help save lives.
           </p>
@@ -216,3 +225,4 @@ export default function Footer() {
     </footer>
   );
 }
+

@@ -68,6 +68,12 @@ export default function Navbar() {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
+  // Funding is only visible to authenticated users (all roles). While the
+  // session is loading, hide it to avoid briefly showing the wrong state.
+  const visibleNavLinks = navLinks.filter(
+    (link) => link.href !== "/funding" || (!isPending && !!user),
+  );
+
   function isActive(href: string) {
     if (href === "/") return pathname === "/";
     return pathname.startsWith(href);
@@ -129,7 +135,7 @@ export default function Navbar() {
         </Link>
 
         <nav className="hidden items-center gap-7 md:flex" aria-label="Main">
-          {navLinks.map((link) => (
+          {visibleNavLinks.map((link) => (
             <Link key={link.href} href={link.href} className={linkClass(link.href)}>
               {link.label}
             </Link>
@@ -244,7 +250,7 @@ export default function Navbar() {
         }`}
       >
         <nav className="space-y-1 border-t border-zinc-100 px-4 py-4" aria-label="Mobile">
-          {navLinks.map((link) => (
+          {visibleNavLinks.map((link) => (
             <Link
               key={link.href}
               href={link.href}

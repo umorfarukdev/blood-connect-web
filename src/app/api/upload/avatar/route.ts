@@ -98,14 +98,8 @@ export async function POST(request: Request) {
       success: true,
       url,
     });
-  } catch (error) {
-    // Message only - a raw fetch error could embed the request URL, which
-    // carries the ImgBB key as a query parameter.
-    console.error(
-      "ImgBB avatar upload error:",
-      error instanceof Error ? error.message : "unknown error",
-    );
-
+  } catch {
+    // Do not log raw fetch errors here: they can include request details.
     return NextResponse.json(
       { error: "Image upload failed. Please try again." },
       { status: 502 },

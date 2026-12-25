@@ -109,8 +109,6 @@ export default function FundingPaymentPage() {
         amount,
         organizationName: ORGANIZATION_NAME,
       };
-      console.log("[payment] calling init endpoint:", endpoint, payload);
-
       // The API verifies this Better Auth JWT server-side before initiating.
       const token = await getAuthToken();
       const response = await fetch(endpoint, {
@@ -123,11 +121,8 @@ export default function FundingPaymentPage() {
         body: JSON.stringify(payload),
       });
 
-      console.log("[payment] init response status:", response.status, response.statusText);
-
       if (!response.ok) {
         const errorBody = await response.json().catch(() => null) as { message?: string } | null;
-        console.error("[payment] init failed response body:", errorBody);
         setPayState("error");
         setPayError(errorBody?.message ?? "Could not start the payment. Please try again.");
         return;
@@ -139,7 +134,6 @@ export default function FundingPaymentPage() {
         GatewayPageURL?: string;
         success?: boolean;
       };
-      console.log("[payment] init response data:", data);
 
       const gatewayUrl = data.gatewayUrl || data.url || data.GatewayPageURL;
       if (typeof gatewayUrl === "string" && gatewayUrl.startsWith("http")) {
@@ -147,11 +141,9 @@ export default function FundingPaymentPage() {
         return;
       }
 
-      console.error("[payment] no gateway URL in response. data:", data);
       setPayState("error");
       setPayError("Payment session could not be started. Please try again later.");
-    } catch (error) {
-      console.error("[payment] init request error:", error);
+    } catch {
       setPayState("error");
       setPayError("Could not reach the payment server. Please make sure the API is running, then try again.");
     }

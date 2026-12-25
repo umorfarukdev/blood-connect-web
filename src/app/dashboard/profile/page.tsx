@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import { useSession } from "@/app/lib/auth-client";
+import { toast } from "react-toastify";
 import { updateProfile } from "@/app/lib/api-client";
 import { canonicalDistrict, canonicalUpazila } from "@/app/lib/bangladesh-geocode";
 import { DistrictSelect, UpazilaSelect } from "@/components/shared/location-selects";
@@ -175,18 +176,19 @@ function ProfileForm({ user }: { user: ProfileUser }) {
       setImageFile(null);
       setStatus("success");
       setIsEditing(false);
+      toast.success("Profile updated successfully.");
       // Refresh so the Better Auth session/avatar updates across the app.
       if (changedImage) {
         window.location.reload();
       }
     } catch (error) {
       setStatus("error");
-      setErrors({
-        general:
-          error instanceof Error
-            ? error.message
-            : "Failed to update profile. Please try again.",
-      });
+      const msg =
+        error instanceof Error
+          ? error.message
+          : "Failed to update profile. Please try again.";
+      setErrors({ general: msg });
+      toast.error(msg);
     } finally {
       setIsUploadingImage(false);
     }
