@@ -4,5 +4,5 @@ import { redirect } from "next/navigation";
 // next to the existing detail (/dashboard/donation-requests/[id]) and edit
 // (/dashboard/donation-requests/edit/[id]) routes.
 export default function OldCreateRequestRedirectPage() {
-  redirect("/dashboard/donation-requests/create");
+  redirect("/dashboard/create-donation-request");
 }

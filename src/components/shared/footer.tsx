@@ -75,7 +75,7 @@ const quickLinks = [
   { label: "Donation Requests", href: "/donation-requests" },
   { label: "Search Donors", href: "/find-donors" },
   { label: "Funding", href: "/funding" },
-  { label: "Create Request", href: "/dashboard/donation-requests/create" },
+  { label: "Create Request", href: "/dashboard/create-donation-request" },
 ];
 
 export default function Footer() {

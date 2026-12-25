@@ -330,7 +330,7 @@ export default function DashboardPage() {
                 Create Donation Request
               </button>
             ) : !isVolunteer ? (
-              <Link href="/dashboard/donation-requests/create" className="inline-block rounded-lg bg-white px-5 py-2.5 text-sm font-semibold text-red-700 shadow-sm transition hover:bg-red-50">
+              <Link href="/dashboard/create-donation-request" className="inline-block rounded-lg bg-white px-5 py-2.5 text-sm font-semibold text-red-700 shadow-sm transition hover:bg-red-50">
                 Create Donation Request
               </Link>
             ) : null}
@@ -571,7 +571,7 @@ export default function DashboardPage() {
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <QuickAction title="Find Donors" description="Search donors by blood group and location." href="/find-donors" />
             {!isVolunteer && (
-              <QuickAction title="Create Donation Request" description="Request blood for yourself or someone in need." href="/dashboard/donation-requests/create" disabled={isBlocked} />
+              <QuickAction title="Create Donation Request" description="Request blood for yourself or someone in need." href="/dashboard/create-donation-request" disabled={isBlocked} />
             )}
             <QuickAction title="My Donation Requests" description="View and track all your requests." href="/dashboard/my-donation-requests" />
             <QuickAction title="My Profile" description="View your profile and account details." href="/dashboard/profile" />

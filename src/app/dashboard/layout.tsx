@@ -28,7 +28,7 @@ const navItems: NavItem[] = [
   { label: "Dashboard", href: "/dashboard", visible: () => true },
   {
     label: "Create Donation Request",
-    href: "/dashboard/donation-requests/create",
+    href: "/dashboard/create-donation-request",
     visible: (role) => role === "donor" || role === "admin",
     disabled: (_role, isBlocked) => isBlocked,
   },

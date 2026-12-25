@@ -400,7 +400,7 @@ export default function Home() {
                 You can also create a request if you need help.
               </p>
               <Link
-                href="/dashboard/donation-requests/create"
+                href="/dashboard/create-donation-request"
                 className="mt-5 inline-flex rounded-lg bg-red-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700"
               >
                 Create a Request
