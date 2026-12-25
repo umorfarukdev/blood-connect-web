@@ -568,7 +568,7 @@ export default function AdminUsersPage() {
   }
 
   return (
-    <main className="min-h-screen bg-red-50/60 dark:bg-zinc-950">
+    <main className="min-h-screen bg-red-50/60 dark:bg-zinc-950 mt-16">
       <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
         {/* Header */}
         <div>

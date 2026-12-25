@@ -230,7 +230,7 @@ export default function CreateDonationRequestPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-start justify-center bg-red-50 px-4 py-10 dark:bg-zinc-950">
+    <main className="flex min-h-screen items-start justify-center mt-10 bg-red-50 px-4 py-10 dark:bg-zinc-950">
       <div className="w-full max-w-2xl rounded-2xl border border-zinc-200 bg-white p-6 shadow-xl sm:p-8 dark:border-zinc-800 dark:bg-zinc-900">
         <p className="text-center text-sm font-semibold tracking-wide text-red-600 uppercase">
           Blood Donation Platform

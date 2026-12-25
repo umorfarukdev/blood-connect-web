@@ -311,7 +311,7 @@ export default function DashboardPage() {
   }
 
   return (
-    <main className="min-h-screen bg-red-50/60">
+    <main className="min-h-screen bg-red-50/60 mt-16">
       <div className="mx-auto w-full max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
         {isBlocked && (
           <p role="alert" className="rounded-2xl border border-red-200 bg-red-50 px-5 py-4 text-sm font-medium text-red-700">

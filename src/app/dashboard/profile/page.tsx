@@ -223,7 +223,7 @@ function ProfileForm({ user }: { user: ProfileUser }) {
   const displayValue = (value: string) => value || "Not provided";
 
   return (
-    <main className="min-h-screen bg-red-50/60">
+    <main className="min-h-screen bg-red-50/60 mt-16">
       <div className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-6 lg:px-8">
         {/* Page heading */}
         <div className="mb-8">
