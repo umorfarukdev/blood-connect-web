@@ -664,7 +664,7 @@ export default function Home() {
               <DetailRow label="Full Address" value={selected.fullAddress} />
               <DetailRow label="Donation Date & Time" value={`${formatDate(selected.donationDate)} at ${formatTime(selected.donationTime)}`} />
               <DetailRow label="Request Message" value={selected.requestMessage.trim() || "No message provided."} />
-              <DetailRow label="Requested By" value={selected.requesterName} />
+              <DetailRow label="Requested By" value={selected.requesterName ?? "A BloodConnect member"} />
               <DetailRow label="Requested On" value={formatDateTime(selected.createdAt)} />
             </dl>
 

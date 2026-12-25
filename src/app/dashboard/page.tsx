@@ -111,9 +111,9 @@ function StatCard({ label, value, icon, iconClass }: { label: string; value: num
 
 function ProfileRow({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex items-center justify-between gap-4 py-2.5">
+    <div className="flex flex-col gap-1 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
       <dt className="text-sm text-zinc-500">{label}</dt>
-      <dd className="text-right text-sm font-medium text-zinc-900">{children}</dd>
+      <dd className="break-words text-sm font-medium text-zinc-900 sm:text-right">{children}</dd>
     </div>
   );
 }
@@ -497,7 +497,7 @@ export default function DashboardPage() {
             {actionSuccess && <p className="mt-4 rounded-lg bg-green-50 px-4 py-3 text-sm text-green-700">{actionSuccess}</p>}
 
             <div className="mt-5 overflow-x-auto">
-              <table className="min-w-full divide-y divide-zinc-200 text-left text-sm">
+              <table className="min-w-[860px] w-full divide-y divide-zinc-200 text-left text-sm">
                 <thead className="bg-zinc-50 text-xs uppercase tracking-wide text-zinc-500">
                   <tr>
                     <th className="px-3 py-3 font-semibold">Recipient Name</th>

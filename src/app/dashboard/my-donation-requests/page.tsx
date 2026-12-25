@@ -189,7 +189,7 @@ export default function MyDonationRequestsPage() {
           ) : (
             <>
               <div className="overflow-x-auto">
-                <table className="min-w-full divide-y divide-zinc-200 text-left text-sm">
+                <table className="min-w-[860px] w-full divide-y divide-zinc-200 text-left text-sm">
                   <thead className="bg-zinc-50 text-xs uppercase tracking-wide text-zinc-500">
                     <tr>
                       <th className="px-3 py-3 font-semibold">Recipient Name</th>

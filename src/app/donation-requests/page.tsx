@@ -491,7 +491,7 @@ export default function DonationRequestsPage() {
                 label="Request Message"
                 value={selected.requestMessage.trim() || "No message provided."}
               />
-              <DetailRow label="Requested By" value={selected.requesterName} />
+              <DetailRow label="Requested By" value={selected.requesterName ?? "A BloodConnect member"} />
               <DetailRow
                 label="Requested On"
                 value={formatDateTime(selected.createdAt)}

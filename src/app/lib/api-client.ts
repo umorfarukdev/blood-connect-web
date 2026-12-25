@@ -44,9 +44,12 @@ export type DonationRequestStatus = "pending" | "inprogress" | "done" | "cancele
 /** One donation request as returned by the API (ids and dates as strings). */
 export interface DonationRequest {
   _id: string;
-  requesterId: string;
-  requesterName: string;
-  requesterEmail: string;
+  /** Omitted from public (unauthenticated) responses. */
+  requesterId?: string;
+  /** Omitted from public (unauthenticated) responses. */
+  requesterName?: string;
+  /** Omitted from public (unauthenticated) responses. */
+  requesterEmail?: string;
   recipientName: string;
   bloodGroup: BloodGroup;
   district: string;
@@ -60,6 +63,7 @@ export interface DonationRequest {
   requestMessage: string;
   status: DonationRequestStatus;
   donorName?: string;
+  /** Omitted from public (unauthenticated) responses. */
   donorEmail?: string;
   createdAt: string;
   updatedAt: string;
@@ -414,7 +418,7 @@ export async function getAllDonationRequests(
   const page = filters.page ?? 1;
   params.set("page", String(page));
 
-  const response = await fetch(`${API_BASE_URL}/donation-requests?${params.toString()}`);
+  const response = await authorizedFetch(`/donation-requests?${params.toString()}`);
   const body = (await response.json().catch(() => null)) as
     | { data?: DonationRequest[]; meta?: AdminDonationRequestListMeta; message?: string }
     | null;
@@ -496,7 +500,7 @@ async function fetchListTotal(
   params: Record<string, string> = {},
 ): Promise<number> {
   const search = new URLSearchParams({ limit: "1", page: "1", ...params });
-  const response = await fetch(`${API_BASE_URL}${path}?${search.toString()}`);
+  const response = await authorizedFetch(`${path}?${search.toString()}`);
   const body = (await response.json().catch(() => null)) as
     | { meta?: { total?: number }; message?: string }
     | null;

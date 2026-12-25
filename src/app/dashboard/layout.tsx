@@ -172,14 +172,14 @@ export default function DashboardLayout({ children }: LayoutProps<"/dashboard">)
     : visibleItems.map((item) => renderItem(item, () => setIsDrawerOpen(false)));
 
   return (
-    <div className="flex min-h-[calc(100vh-4rem)]">
+    <div className="flex min-h-[calc(100vh-4rem)] overflow-x-hidden">
       {/* Desktop sidebar (sticky under the navbar) */}
       <aside className="sticky top-16 hidden h-[calc(100vh-4rem)] w-64 shrink-0 overflow-y-auto border-r border-zinc-200 bg-white lg:block">
         <div className="flex items-center gap-2 border-b border-zinc-100 px-4 py-4">
-          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-red-600 text-white">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-red-600 text-white">
             <BloodDropIcon />
           </span>
-          <span className="text-sm font-bold tracking-tight text-zinc-900">
+          <span className="min-w-0 text-sm font-bold tracking-tight text-zinc-900">
             Blood<span className="text-red-600">Connect</span> Dashboard
           </span>
         </div>
@@ -196,15 +196,15 @@ export default function DashboardLayout({ children }: LayoutProps<"/dashboard">)
             onClick={() => setIsDrawerOpen(true)}
             aria-expanded={isDrawerOpen}
             aria-label="Open dashboard menu"
-            className="rounded-lg p-2 text-zinc-700 transition hover:bg-zinc-100"
+            className="inline-flex shrink-0 items-center justify-center rounded-lg p-2 text-zinc-700 transition hover:bg-zinc-100"
           >
             <MenuIcon />
           </button>
-          <span className="text-sm font-semibold text-zinc-900">
+          <span className="min-w-0 truncate text-sm font-semibold text-zinc-900">
             Dashboard Menu
           </span>
         </div>
-        {children}
+        <div className="min-w-0 overflow-x-hidden">{children}</div>
       </div>
 
       {/* Mobile slide-in drawer */}

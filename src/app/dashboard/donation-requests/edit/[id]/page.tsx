@@ -163,12 +163,12 @@ export default function EditDonationRequestPage() {
   return (
     <main className="min-h-screen bg-red-50/60">
       <div className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6 lg:px-8">
-        <div className="mb-4 flex items-center justify-between gap-3">
+        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <h1 className="text-2xl font-bold text-zinc-900">Edit Donation Request</h1>
             <p className="mt-1 text-sm text-zinc-500">Update your donation request details.</p>
           </div>
-          <Link href={backHref} className="rounded-lg border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-700 hover:border-red-600 hover:text-red-600">Back</Link>
+          <Link href={backHref} className="inline-flex w-fit items-center rounded-lg border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-700 hover:border-red-600 hover:text-red-600">Back</Link>
         </div>
 
         {loadError ? (

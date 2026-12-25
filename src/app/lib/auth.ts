@@ -175,6 +175,14 @@ export const auth = betterAuth({
       upazila: { type: "string", required: false },
     },
   },
+  session: {
+    // Cache session in a signed cookie to reduce DB lookups (seconds, per Better Auth).
+    // Sensitive authorization still re-checks the DB-backed user in the API.
+    cookieCache: {
+      enabled: true,
+      maxAge: 60 * 60, // 1 hour
+    },
+  },
   database: mongodbAdapter(db, {
     client,
   }),

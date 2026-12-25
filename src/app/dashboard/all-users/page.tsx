@@ -751,7 +751,7 @@ export default function AdminUsersPage() {
           <>
             {/* Desktop table */}
             <div className="mt-6 hidden overflow-x-auto rounded-2xl border border-zinc-200 bg-white shadow-sm md:block dark:border-zinc-800 dark:bg-zinc-900">
-              <table className="w-full text-left text-sm">
+              <table className="min-w-[980px] w-full text-left text-sm">
                 <thead>
                   <tr className="border-b border-zinc-200 bg-zinc-50 text-zinc-600 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300">
                     <th scope="col" className="px-5 py-3.5 font-semibold">Name</th>

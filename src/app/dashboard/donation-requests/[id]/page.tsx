@@ -78,9 +78,9 @@ export default function DonationRequestDetailsPage() {
   return (
     <main className="min-h-screen bg-red-50/60">
       <div className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6 lg:px-8">
-        <div className="mb-4 flex items-center justify-between gap-3">
+        <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <h1 className="text-2xl font-bold text-zinc-900">Donation Request Details</h1>
-          <Link href={backHref} className="rounded-lg border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-700 hover:border-red-600 hover:text-red-600">{backLabel}</Link>
+          <Link href={backHref} className="inline-flex w-fit items-center rounded-lg border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-700 hover:border-red-600 hover:text-red-600">{backLabel}</Link>
         </div>
 
         {error ? (
@@ -119,9 +119,9 @@ export default function DonationRequestDetailsPage() {
 
 function Row({ label, value }: { label: string; value: string }) {
   return (
-    <div className="grid grid-cols-[140px_1fr] gap-2 sm:grid-cols-[180px_1fr]">
+    <div className="grid gap-1 sm:grid-cols-[180px_1fr] sm:gap-2">
       <dt className="font-medium text-zinc-500">{label}</dt>
-      <dd className="text-zinc-900">{value}</dd>
+      <dd className="break-words text-zinc-900">{value}</dd>
     </div>
   );
 }

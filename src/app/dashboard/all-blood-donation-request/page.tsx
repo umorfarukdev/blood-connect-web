@@ -281,7 +281,8 @@ export default function AdminAllDonationRequestsPage() {
             <span className="font-semibold text-zinc-800 dark:text-zinc-100">
               Requester:
             </span>{" "}
-            {req.requesterName} ({req.requesterEmail})
+            {req.requesterName ?? "Unknown requester"}
+            {req.requesterEmail ? ` (${req.requesterEmail})` : ""}
           </p>
           <p>
             <span className="font-semibold text-zinc-800 dark:text-zinc-100">
@@ -396,17 +397,18 @@ export default function AdminAllDonationRequestsPage() {
   return (
     <main className="min-h-screen bg-red-50/60 dark:bg-zinc-950">
       <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-bold text-zinc-900 sm:text-3xl dark:text-white">
-              All Donation Requests
-            </h1>
-            <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-              View all donation requests across the system
-            </p>
-          </div>
+        <div>
+          <h1 className="text-2xl font-bold text-zinc-900 sm:text-3xl dark:text-white">
+            All Donation Requests
+          </h1>
+          <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+            View all donation requests across the system
+          </p>
+        </div>
 
-          <div className="relative">
+        <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <label className="block">
+            <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Status</span>
             <select
               value={filters.status}
               onChange={(e) => {
@@ -420,12 +422,10 @@ export default function AdminAllDonationRequestsPage() {
               <option value="done">Done</option>
               <option value="canceled">Canceled</option>
             </select>
-            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 text-xs">
-              →
-            </span>
-          </div>
+          </label>
 
-          <div className="relative mt-2 sm:mt-0">
+          <label className="block">
+            <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Blood group</span>
             <select
               value={filters.bloodGroup}
               onChange={(e) => {
@@ -439,12 +439,10 @@ export default function AdminAllDonationRequestsPage() {
               <option value="">All Blood Groups</option>
               {bloodGroupOptions}
             </select>
-            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 text-xs">
-              →
-            </span>
-          </div>
+          </label>
 
-          <div className="relative mt-2 sm:mt-0">
+          <label className="block">
+            <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">District</span>
             <DistrictSelect
               value={filters.district}
               onChange={(value) => {
@@ -454,12 +452,10 @@ export default function AdminAllDonationRequestsPage() {
               placeholder="District"
               className="block w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-sm text-zinc-900 focus:border-red-500 focus:ring-2 focus:ring-red-200 dark:bg-zinc-800 dark:text-zinc-50 dark:border-zinc-700 placeholder:text-zinc-400"
             />
-            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 text-xs">
-              →
-            </span>
-          </div>
+          </label>
 
-          <div className="relative mt-2 sm:mt-0">
+          <label className="block">
+            <span className="mb-1 block text-xs font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Upazila</span>
             <UpazilaSelect
               district={filters.district}
               value={filters.upazila}
@@ -469,16 +465,13 @@ export default function AdminAllDonationRequestsPage() {
               placeholder="Upazila"
               className="block w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-sm text-zinc-900 focus:border-red-500 focus:ring-2 focus:ring-red-200 dark:bg-zinc-800 dark:text-zinc-50 dark:border-zinc-700 placeholder:text-zinc-400"
             />
-            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 text-xs">
-              →
-            </span>
-          </div>
+          </label>
         </div>
 
-        <div className="mt-4 flex gap-2">
+        <div className="mt-4 flex flex-wrap gap-2">
           <button
             onClick={() => applyFilters(EMPTY_FILTERS)}
-            className="rounded-lg border border-zinc-300 px-4 py-2 text-sm font-semibold text-zinc-700 transition hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-700"
+            className="rounded-lg border border-zinc-300 px-4 py-2.5 text-sm font-semibold text-zinc-700 transition hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-200"
           >
             Clear All
           </button>
