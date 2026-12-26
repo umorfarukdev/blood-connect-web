@@ -370,7 +370,7 @@ export default function DashboardPage() {
               statsLoading ? (
                 /* Loading state: pulsing card skeletons */
                 <div className="grid gap-4 sm:grid-cols-2" aria-hidden="true">
-                  {Array.from({ length: isAdmin ? 7 : 4 }).map((_, index) => (
+                  {Array.from({ length: isAdmin ? 7 : 6 }).map((_, index) => (
                     <div
                       key={index}
                       className="h-[92px] animate-pulse rounded-2xl border border-zinc-200 bg-white shadow-sm"
@@ -397,12 +397,8 @@ export default function DashboardPage() {
                     {isAdmin && (
                       <StatCard label="Total Users" value={totalUsers ?? 0} icon={<UsersIcon />} iconClass="bg-violet-50 text-violet-600" />
                     )}
-                    {isAdmin && (
-                      <StatCard label="Total Funding" value={formatAmount(fundingSummary.total)} icon={<MoneyIcon />} iconClass="bg-emerald-50 text-emerald-600" />
-                    )}
-                    {isAdmin && (
-                      <StatCard label="Active Donors" value={platformStats.activeDonors} icon={<HeartIcon />} iconClass="bg-teal-50 text-teal-600" />
-                    )}
+                    <StatCard label="Total Donors" value={platformStats.activeDonors} icon={<HeartIcon />} iconClass="bg-teal-50 text-teal-600" />
+                    <StatCard label="Total Funding" value={formatAmount(fundingSummary.total)} icon={<MoneyIcon />} iconClass="bg-emerald-50 text-emerald-600" />
                     <StatCard label="Total Donation Requests" value={platformStats.totalRequests} icon={<DropletIcon />} iconClass="bg-red-50 text-red-600" />
                     <StatCard label="Pending Requests" value={platformStats.pendingRequests} icon={<ClockIcon />} iconClass="bg-amber-50 text-amber-600" />
                     <StatCard label="In Progress Requests" value={platformStats.inProgressRequests} icon={<ProgressIcon />} iconClass="bg-blue-50 text-blue-600" />
