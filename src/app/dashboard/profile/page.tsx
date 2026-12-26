@@ -17,6 +17,7 @@ type ProfileUser = {
   email: string;
   image?: string | null;
   role?: string | null;
+  status?: string | null;
   bloodGroup?: string | null;
   district?: string | null;
   upazila?: string | null;
@@ -59,6 +60,7 @@ export default function ProfilePage() {
 function ProfileForm({ user }: { user: ProfileUser }) {
   const router = useRouter();
   const { refetch } = useSession();
+  const isBlocked = user.status?.toLowerCase() === "blocked";
   const [isEditing, setIsEditing] = useState(false);
 
   const [formData, setFormData] = useState({
@@ -154,6 +156,12 @@ function ProfileForm({ user }: { user: ProfileUser }) {
   }
 
   async function handleSave(): Promise<void> {
+    if (isBlocked) {
+      const msg = "Your account is blocked. You can view information, but actions are currently restricted.";
+      setErrors({ general: msg });
+      toast.error(msg);
+      return;
+    }
     if (!validate()) return;
 
     setStatus("saving");
@@ -313,16 +321,24 @@ function ProfileForm({ user }: { user: ProfileUser }) {
               <button
                 type="button"
                 onClick={() => {
+                  if (isBlocked) return;
                   setIsEditing(true);
                   setStatus("idle");
                 }}
-                className="inline-flex items-center justify-center rounded-lg bg-red-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700"
+                disabled={isBlocked}
+                className="inline-flex items-center justify-center rounded-lg bg-red-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 Edit Profile
               </button>
             )}
           </div>
         </section>
+
+        {isBlocked && (
+          <div className="mb-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+            Your account is blocked. You can view information, but actions are currently restricted.
+          </div>
+        )}
 
         {/* Success Message */}
         {status === "success" && (

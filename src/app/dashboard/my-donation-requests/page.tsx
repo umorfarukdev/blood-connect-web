@@ -149,7 +149,7 @@ export default function MyDonationRequestsPage() {
           <Link href="/dashboard/create-donation-request" className="rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700">Create New Request</Link>
         </div>
 
-        {isBlocked && <p role="alert" className="mt-6 rounded-2xl border border-red-200 bg-red-50 px-5 py-4 text-sm font-medium text-red-700">Your account is blocked. You can view your requests, but actions are disabled.</p>}
+        {isBlocked && <p role="alert" className="mt-6 rounded-2xl border border-red-200 bg-red-50 px-5 py-4 text-sm font-medium text-red-700">Your account is blocked. You can view information, but actions are currently restricted.</p>}
         {actionError && <p role="alert" className="mt-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{actionError}</p>}
         {actionSuccess && <p className="mt-4 rounded-lg bg-green-50 px-4 py-3 text-sm text-green-700">{actionSuccess}</p>}
 

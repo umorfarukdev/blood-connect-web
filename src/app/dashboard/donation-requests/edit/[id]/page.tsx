@@ -55,6 +55,7 @@ export default function EditDonationRequestPage() {
       .map((r) => r.trim().toLowerCase())
       .find((r) => r === "admin" || r === "volunteer" || r === "donor") || "";
   const isAdmin = role === "admin";
+  const isBlocked = user?.status?.toLowerCase() === "blocked";
 
   useEffect(() => {
     if (!isPending && !session) router.replace("/login");
@@ -96,6 +97,11 @@ export default function EditDonationRequestPage() {
     if (!request || !user) return;
     setError("");
     setSuccess("");
+
+    if (isBlocked) {
+      setError("Your account is blocked. You can view information, but actions are currently restricted.");
+      return;
+    }
 
     if (!recipientName.trim() || !bloodGroup || !district.trim() || !upazila.trim() || !hospitalName.trim() || !fullAddress.trim() || !donationDate || !donationTime) {
       setError("Please fill in all required fields.");
@@ -167,6 +173,7 @@ export default function EditDonationRequestPage() {
           <div className="rounded-2xl border border-red-200 bg-white p-6 text-sm text-red-700">{loadError}</div>
         ) : (
           <form onSubmit={handleSubmit} className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm space-y-4">
+            {isBlocked && <p role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">Your account is blocked. You can view information, but actions are currently restricted.</p>}
             {error && <p role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
             {success && <p className="rounded-lg bg-green-50 px-4 py-3 text-sm text-green-700">{success}</p>}
             {isLocked && <p className="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-800">This request is {request?.status} and cannot be edited.</p>}
@@ -174,11 +181,11 @@ export default function EditDonationRequestPage() {
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label htmlFor="recipientName" className={labelClass}>Recipient Name</label>
-                <input id="recipientName" value={recipientName} onChange={(e) => setRecipientName(e.target.value)} disabled={saving || isLocked} className={inputClass} />
+                <input id="recipientName" value={recipientName} onChange={(e) => setRecipientName(e.target.value)} disabled={saving || isLocked || isBlocked} className={inputClass} />
               </div>
               <div>
                 <label htmlFor="bloodGroup" className={labelClass}>Blood Group</label>
-                <select id="bloodGroup" value={bloodGroup} onChange={(e) => setBloodGroup(e.target.value as BloodGroup | "")} disabled={saving || isLocked} className={inputClass}>
+                <select id="bloodGroup" value={bloodGroup} onChange={(e) => setBloodGroup(e.target.value as BloodGroup | "")} disabled={saving || isLocked || isBlocked} className={inputClass}>
                   <option value="">Select blood group</option>
                   {bloodGroups.map((g) => <option key={g} value={g}>{g}</option>)}
                 </select>
@@ -197,7 +204,7 @@ export default function EditDonationRequestPage() {
                   }}
                   placeholder="Select district"
                   className={inputClass}
-                  disabled={saving || isLocked}
+                  disabled={saving || isLocked || isBlocked}
                 />
               </div>
               <div>
@@ -209,34 +216,34 @@ export default function EditDonationRequestPage() {
                   onChange={setUpazila}
                   placeholder="Select upazila"
                   className={inputClass}
-                  disabled={saving || isLocked}
+                  disabled={saving || isLocked || isBlocked}
                 />
               </div>
             </div>
             <div>
               <label htmlFor="hospitalName" className={labelClass}>Hospital Name</label>
-              <input id="hospitalName" value={hospitalName} onChange={(e) => setHospitalName(e.target.value)} disabled={saving || isLocked} className={inputClass} />
+              <input id="hospitalName" value={hospitalName} onChange={(e) => setHospitalName(e.target.value)} disabled={saving || isLocked || isBlocked} className={inputClass} />
             </div>
             <div>
               <label htmlFor="fullAddress" className={labelClass}>Full Address</label>
-              <textarea id="fullAddress" rows={3} value={fullAddress} onChange={(e) => setFullAddress(e.target.value)} disabled={saving || isLocked} className={inputClass} />
+              <textarea id="fullAddress" rows={3} value={fullAddress} onChange={(e) => setFullAddress(e.target.value)} disabled={saving || isLocked || isBlocked} className={inputClass} />
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label htmlFor="donationDate" className={labelClass}>Donation Date</label>
-                <input id="donationDate" type="date" min={todayString()} value={donationDate} onChange={(e) => setDonationDate(e.target.value)} disabled={saving || isLocked} className={inputClass} />
+                <input id="donationDate" type="date" min={todayString()} value={donationDate} onChange={(e) => setDonationDate(e.target.value)} disabled={saving || isLocked || isBlocked} className={inputClass} />
               </div>
               <div>
                 <label htmlFor="donationTime" className={labelClass}>Donation Time</label>
-                <input id="donationTime" type="time" value={donationTime} onChange={(e) => setDonationTime(e.target.value)} disabled={saving || isLocked} className={inputClass} />
+                <input id="donationTime" type="time" value={donationTime} onChange={(e) => setDonationTime(e.target.value)} disabled={saving || isLocked || isBlocked} className={inputClass} />
               </div>
             </div>
             <div>
               <label htmlFor="requestMessage" className={labelClass}>Request Message <span className="text-zinc-400">(optional)</span></label>
-              <textarea id="requestMessage" rows={4} value={requestMessage} onChange={(e) => setRequestMessage(e.target.value)} disabled={saving || isLocked} className={inputClass} />
+              <textarea id="requestMessage" rows={4} value={requestMessage} onChange={(e) => setRequestMessage(e.target.value)} disabled={saving || isLocked || isBlocked} className={inputClass} />
             </div>
             <div className="flex flex-wrap gap-3">
-              <button type="submit" disabled={saving || isLocked} className="rounded-lg bg-red-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60">
+              <button type="submit" disabled={saving || isLocked || isBlocked} className="rounded-lg bg-red-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60">
                 {saving ? "Saving..." : "Save Changes"}
               </button>
               <Link href={backHref} className="rounded-lg border border-zinc-300 px-5 py-2.5 text-sm font-semibold text-zinc-700 hover:border-zinc-400">Cancel</Link>

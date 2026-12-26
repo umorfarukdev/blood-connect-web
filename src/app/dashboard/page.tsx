@@ -323,7 +323,7 @@ export default function DashboardPage() {
       <div className="mx-auto w-full max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
         {isBlocked && (
           <p role="alert" className="rounded-2xl border border-red-200 bg-red-50 px-5 py-4 text-sm font-medium text-red-700">
-            Your account is blocked. You can view your dashboard, but you cannot create donation requests or use donor actions. Please contact the administrator for help.
+            Your account is blocked. You can view information, but actions are currently restricted.
           </p>
         )}
 

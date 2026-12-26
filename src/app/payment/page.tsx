@@ -58,6 +58,7 @@ export default function FundingPaymentPage() {
   const userId = typeof user.id === "string" && user.id.trim() ? user.id.trim() : "—";
   const userName = typeof user.name === "string" && user.name.trim() ? user.name.trim() : "—";
   const userEmail = typeof user.email === "string" && user.email.trim() ? user.email.trim() : "—";
+  const isBlocked = typeof (user as { status?: unknown }).status === "string" && ((user as { status?: string }).status ?? "").toLowerCase() === "blocked";
 
   const parsedAmount = Number(amountInput.trim());
   const amountIsValid =
@@ -94,6 +95,11 @@ export default function FundingPaymentPage() {
     event.preventDefault();
     if (payState === "submitting") return;
     setPayError("");
+
+    if (isBlocked) {
+      setPayError("Your account is blocked. You can view information, but actions are currently restricted.");
+      return;
+    }
 
     const amount = validateAmount();
     if (amount === null) return;
@@ -272,6 +278,12 @@ export default function FundingPaymentPage() {
               </section>
             </div>
 
+            {isBlocked ? (
+              <div className="mt-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
+                Your account is blocked. You can view information, but actions are currently restricted.
+              </div>
+            ) : null}
+
             {payError ? (
               <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="alert">
                 {payError}
@@ -287,7 +299,7 @@ export default function FundingPaymentPage() {
               </Link>
               <button
                 type="submit"
-                disabled={payState === "submitting"}
+                disabled={payState === "submitting" || isBlocked}
                 className="inline-flex items-center justify-center rounded-full bg-red-600 px-6 py-3 text-sm font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-70"
               >
                 {payState === "submitting" ? "Please wait..." : "Pay"}
