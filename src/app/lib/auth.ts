@@ -176,11 +176,11 @@ export const auth = betterAuth({
     },
   },
   session: {
-    // Cache session in a signed cookie to reduce DB lookups (seconds, per Better Auth).
-    // Sensitive authorization still re-checks the DB-backed user in the API.
+    // Keep session reads fresh from MongoDB so profile/role changes are visible
+    // immediately (no stale cookie-cache role/profile after admin updates or
+    // profile edits). Backend authorization still re-checks DB role/status.
     cookieCache: {
-      enabled: true,
-      maxAge: 60 * 60, // 1 hour
+      enabled: false,
     },
   },
   database: mongodbAdapter(db, {

@@ -50,15 +50,6 @@ export default function CreateDonationRequestPage() {
       ?.split(",")
       .map((r) => r.trim().toLowerCase())
       .find((r) => r === "admin" || r === "volunteer" || r === "donor") || "";
-  const isVolunteer = role === "volunteer";
-
-  // Volunteers manage status only — they cannot create donation requests
-  // (the backend rejects them with 403 as well).
-  useEffect(() => {
-    if (!isPending && user && isVolunteer) {
-      router.replace("/dashboard/all-blood-donation-request");
-    }
-  }, [isPending, user, isVolunteer, router]);
 
   const [recipientName, setRecipientName] = useState("");
   const [bloodGroup, setBloodGroup] = useState<BloodGroup | "">("");
@@ -90,7 +81,7 @@ export default function CreateDonationRequestPage() {
 
   // Blocked users can view pages, but cannot create requests (same rule as Dashboard)
   const isBlocked = user?.status?.toLowerCase() === "blocked";
-  const formDisabled = isSubmitting || isBlocked || isVolunteer;
+  const formDisabled = isSubmitting || isBlocked;
 
   function clearFieldError(field: string) {
     setFieldErrors((prev) =>

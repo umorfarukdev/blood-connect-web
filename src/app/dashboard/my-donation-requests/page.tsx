@@ -4,7 +4,6 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useSession } from "@/app/lib/auth-client";
-import AlertMessage from "@/components/shared/alert-message";
 import {
   deleteDonationRequest,
   getMyDonationRequests,
@@ -99,7 +98,6 @@ export default function MyDonationRequestsPage() {
     ?.split(",")
     .map((r) => r.trim().toLowerCase())
     .find((r) => r === "admin" || r === "volunteer" || r === "donor") || "";
-  const isVolunteer = role === "volunteer";
 
   const filtered = useMemo(() => {
     return filter === "all" ? requests : requests.filter((r) => r.status === filter);
@@ -148,7 +146,7 @@ export default function MyDonationRequestsPage() {
             <h1 className="text-2xl font-bold text-zinc-900 sm:text-3xl">My Donation Requests</h1>
             <p className="mt-1 text-sm text-zinc-500">Manage all donation requests you created.</p>
           </div>
-          {!isVolunteer && <Link href="/dashboard/create-donation-request" className="rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700">Create New Request</Link>}
+          <Link href="/dashboard/create-donation-request" className="rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700">Create New Request</Link>
         </div>
 
         {isBlocked && <p role="alert" className="mt-6 rounded-2xl border border-red-200 bg-red-50 px-5 py-4 text-sm font-medium text-red-700">Your account is blocked. You can view your requests, but actions are disabled.</p>}
@@ -185,7 +183,7 @@ export default function MyDonationRequestsPage() {
               <p className="mt-2 text-sm text-zinc-500">
                 {filter === "all" ? "You haven't created any donation requests yet." : `No ${statusLabels[filter].toLowerCase()} requests found.`}
               </p>
-              {filter === "all" && !isVolunteer && <Link href="/dashboard/create-donation-request" className="mt-5 inline-block rounded-lg bg-red-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-red-700">Create Donation Request</Link>}
+              {filter === "all" && <Link href="/dashboard/create-donation-request" className="mt-5 inline-block rounded-lg bg-red-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-red-700">Create Donation Request</Link>}
             </div>
           ) : (
             <>
@@ -225,12 +223,8 @@ export default function MyDonationRequestsPage() {
                                   <button type="button" disabled={isBusy || isBlocked} onClick={() => handleStatusUpdate(request, "canceled")} className="rounded-md bg-amber-500 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-amber-600 disabled:cursor-not-allowed disabled:opacity-60">Cancel</button>
                                 </>
                               )}
-                              {!isVolunteer && (
-                                <>
-                                  <Link href={`/dashboard/donation-requests/edit/${request._id}`} className="rounded-md border border-zinc-300 px-2.5 py-1.5 text-xs font-semibold text-zinc-700 hover:border-red-600 hover:text-red-600">Edit</Link>
-                                  <button type="button" disabled={isBusy || isBlocked} onClick={() => { setActionError(""); setActionSuccess(""); setConfirmDelete(request); }} className="rounded-md border border-red-200 px-2.5 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60">Delete</button>
-                                </>
-                              )}
+                              <Link href={`/dashboard/donation-requests/edit/${request._id}`} className="rounded-md border border-zinc-300 px-2.5 py-1.5 text-xs font-semibold text-zinc-700 hover:border-red-600 hover:text-red-600">Edit</Link>
+                              <button type="button" disabled={isBusy || isBlocked} onClick={() => { setActionError(""); setActionSuccess(""); setConfirmDelete(request); }} className="rounded-md border border-red-200 px-2.5 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60">Delete</button>
                               <Link href={`/dashboard/donation-requests/${request._id}`} className="rounded-md border border-zinc-300 px-2.5 py-1.5 text-xs font-semibold text-zinc-700 hover:border-red-600 hover:text-red-600">View</Link>
                             </div>
                           </td>

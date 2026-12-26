@@ -70,8 +70,9 @@ export default function DonationRequestDetailsPage() {
     ?.split(",")
     .map((r) => r.trim().toLowerCase())
     .find((r) => r === "admin" || r === "volunteer" || r === "donor") || "";
-  const isVolunteer = role === "volunteer";
+  const isAdmin = role === "admin";
   const isOwner = request?.requesterId === user.id;
+  const canEdit = isAdmin || isOwner;
   const backHref = isOwner ? "/dashboard/my-donation-requests" : "/dashboard/all-blood-donation-request";
   const backLabel = isOwner ? "Back to My Requests" : "All Donation Requests";
 
@@ -105,7 +106,7 @@ export default function DonationRequestDetailsPage() {
               <Row label="Request Message" value={request.requestMessage?.trim() || "No message provided."} />
             </dl>
             <div className="mt-6 flex flex-wrap gap-3">
-              {!isVolunteer && (
+              {canEdit && (
                 <Link href={`/dashboard/donation-requests/edit/${request._id}`} className="rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-700">Edit Request</Link>
               )}
               <Link href={backHref} className="rounded-lg border border-zinc-300 px-4 py-2.5 text-sm font-semibold text-zinc-700 hover:border-zinc-400">Back</Link>

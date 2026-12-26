@@ -29,7 +29,7 @@ const navItems: NavItem[] = [
   {
     label: "Create Donation Request",
     href: "/dashboard/create-donation-request",
-    visible: (role) => role === "donor" || role === "admin",
+    visible: (role) => role === "donor" || role === "admin" || role === "volunteer",
     disabled: (_role, isBlocked) => isBlocked,
   },
   {
@@ -86,7 +86,7 @@ function BloodDropIcon() {
 
 export default function DashboardLayout({ children }: LayoutProps<"/dashboard">) {
   const pathname = usePathname();
-  const { data: session, isPending } = useSession();
+  const { data: session, isPending, refetch } = useSession();
   const user = session?.user;
 
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
@@ -117,6 +117,16 @@ export default function DashboardLayout({ children }: LayoutProps<"/dashboard">)
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [isDrawerOpen]);
+
+  // Refetch session when the tab regains focus so role/profile changes made by
+  // admin (or in another tab) are picked up without logout/login.
+  useEffect(() => {
+    function handleFocus() {
+      void refetch();
+    }
+    window.addEventListener("focus", handleFocus);
+    return () => window.removeEventListener("focus", handleFocus);
+  }, [refetch]);
 
   const showSkeleton = isPending || !user;
   const visibleItems = navItems.filter((item) => item.visible(role));

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useSession } from "@/app/lib/auth-client";
 import {
   getPublicDonationRequests,
@@ -16,6 +17,7 @@ import HomeContactSection from "@/components/shared/home-contact-section";
 import HomeRequestDetailsModal from "@/components/shared/home-request-details-modal";
 
 export default function Home() {
+  const router = useRouter();
   // Logged-in users should never be sent back to the auth pages: the hero
   // "Join as a Donor" button goes to their dashboard instead of /register.
   const { data: session } = useSession();
@@ -75,6 +77,14 @@ export default function Home() {
       .finally(() => setIsLoadingRequests(false));
   }
 
+  function handleViewDetails(request: DonationRequest) {
+    if (!session?.user) {
+      router.push("/login");
+      return;
+    }
+    setSelected(request);
+  }
+
   return (
     <main className="bg-white">
       <HomeHero isLoggedIn={!!session?.user} />
@@ -84,12 +94,12 @@ export default function Home() {
         isLoading={isLoadingRequests}
         error={requestsError}
         onRetry={handleRetryRequests}
-        onViewDetails={setSelected}
+        onViewDetails={handleViewDetails}
       />
       <HomeHowItWorksSection />
       <HomeContactSection />
 
-      {selected && <HomeRequestDetailsModal request={selected} onClose={() => setSelected(null)} />}
+      {selected && session?.user && <HomeRequestDetailsModal request={selected} onClose={() => setSelected(null)} />}
     </main>
   );
 }

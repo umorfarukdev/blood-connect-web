@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { authClient, useSession } from "@/app/lib/auth-client";
@@ -37,6 +38,7 @@ interface AdminUserRow {
   id: string;
   name: string;
   email: string;
+  image?: string | null;
   role?: string | null;
   banned?: boolean | null;
   banReason?: string | null;
@@ -89,6 +91,26 @@ function showValue(value: string | null | undefined): string {
 
 function capitalize(value: string): string {
   return value.charAt(0).toUpperCase() + value.slice(1);
+}
+
+function UserAvatar({ name, image }: { name: string; image?: string | null }) {
+  const initial = (name.trim().charAt(0) || "U").toUpperCase();
+  return (
+    <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-red-100 text-sm font-semibold text-red-700 dark:bg-red-950 dark:text-red-200">
+      {image?.trim() ? (
+        <Image
+          src={image}
+          alt={`${name}'s avatar`}
+          width={36}
+          height={36}
+          unoptimized
+          className="h-full w-full object-cover"
+        />
+      ) : (
+        initial
+      )}
+    </div>
+  );
 }
 
 /**
@@ -265,6 +287,7 @@ export default function AdminUsersPage() {
             id: user.id,
             name: user.name,
             email: user.email,
+            image: readOptionalString(extra, "image") ?? (typeof user.image === "string" ? user.image : null),
             role: user.role,
             banned: user.banned,
             banReason: user.banReason,
@@ -769,8 +792,11 @@ export default function AdminUsersPage() {
                     const status = accountStatus(user);
                     return (
                       <tr key={user.id}>
-                        <td className="max-w-44 truncate px-5 py-3.5 font-medium text-zinc-900 dark:text-zinc-50">
-                          {user.name}
+                        <td className="px-5 py-3.5 font-medium text-zinc-900 dark:text-zinc-50">
+                          <div className="flex items-center gap-3">
+                            <UserAvatar name={user.name} image={user.image} />
+                            <span className="max-w-[10rem] truncate">{user.name}</span>
+                          </div>
                         </td>
                         <td className="max-w-56 break-all px-5 py-3.5 text-zinc-600 dark:text-zinc-300">
                           {user.email}
@@ -815,9 +841,12 @@ export default function AdminUsersPage() {
                     className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900"
                   >
                     <div className="flex items-start justify-between gap-3">
-                      <h2 className="min-w-0 truncate text-base font-bold text-zinc-900 dark:text-white">
-                        {user.name}
-                      </h2>
+                      <div className="flex min-w-0 items-center gap-3">
+                        <UserAvatar name={user.name} image={user.image} />
+                        <h2 className="min-w-0 truncate text-base font-bold text-zinc-900 dark:text-white">
+                          {user.name}
+                        </h2>
+                      </div>
                       <span
                         className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-1 text-xs font-semibold ${status.className}`}
                       >

@@ -97,8 +97,15 @@ function HeartIcon() {
     </svg>
   );
 }
+function MoneyIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M12 2v20" /><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+    </svg>
+  );
+}
 
-function StatCard({ label, value, icon, iconClass }: { label: string; value: number; icon: ReactNode; iconClass: string }) {
+function StatCard({ label, value, icon, iconClass }: { label: string; value: number | string; icon: ReactNode; iconClass: string }) {
   return (
     <div className="flex items-center gap-4 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">
       <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full ${iconClass}`}>{icon}</span>
@@ -363,7 +370,7 @@ export default function DashboardPage() {
               statsLoading ? (
                 /* Loading state: pulsing card skeletons */
                 <div className="grid gap-4 sm:grid-cols-2" aria-hidden="true">
-                  {Array.from({ length: isAdmin ? 6 : 4 }).map((_, index) => (
+                  {Array.from({ length: isAdmin ? 7 : 4 }).map((_, index) => (
                     <div
                       key={index}
                       className="h-[92px] animate-pulse rounded-2xl border border-zinc-200 bg-white shadow-sm"
@@ -389,6 +396,9 @@ export default function DashboardPage() {
                   <div className="grid gap-4 sm:grid-cols-2">
                     {isAdmin && (
                       <StatCard label="Total Users" value={totalUsers ?? 0} icon={<UsersIcon />} iconClass="bg-violet-50 text-violet-600" />
+                    )}
+                    {isAdmin && (
+                      <StatCard label="Total Funding" value={formatAmount(fundingSummary.total)} icon={<MoneyIcon />} iconClass="bg-emerald-50 text-emerald-600" />
                     )}
                     {isAdmin && (
                       <StatCard label="Active Donors" value={platformStats.activeDonors} icon={<HeartIcon />} iconClass="bg-teal-50 text-teal-600" />

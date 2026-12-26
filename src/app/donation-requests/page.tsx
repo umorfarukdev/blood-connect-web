@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useSession } from "@/app/lib/auth-client";
 import {
   getPublicDonationRequests,
@@ -85,7 +86,8 @@ function errorMessage(err: unknown, fallback: string): string {
 }
 
 export default function DonationRequestsPage() {
-  const { data: session, isPending: sessionPending } = useSession();
+  const router = useRouter();
+  const { data: session } = useSession();
   const currentUser = session?.user;
 
   // Draft filter values (what the user is typing/selecting)
@@ -431,7 +433,13 @@ export default function DonationRequestsPage() {
                 <div className="mt-auto pt-5">
                   <button
                     type="button"
-                    onClick={() => setSelected(request)}
+                    onClick={() => {
+                      if (!currentUser) {
+                        router.push("/login");
+                        return;
+                      }
+                      setSelected(request);
+                    }}
                     className="rounded-lg border border-zinc-300 px-3 py-1.5 text-sm font-semibold text-zinc-700 transition hover:border-red-600 hover:text-red-600 dark:border-zinc-700 dark:text-zinc-200"
                   >
                     View Details
@@ -508,15 +516,7 @@ export default function DonationRequestsPage() {
             )}
 
             <div className="mt-5 flex flex-wrap gap-3 border-t border-zinc-100 pt-4 dark:border-zinc-800">
-              {sessionPending ? (
-                <button
-                  type="button"
-                  disabled
-                  className="rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white opacity-60"
-                >
-                  Checking session...
-                </button>
-              ) : currentUser ? (
+              {currentUser ? (
                 <button
                   type="button"
                   onClick={() => void handleConfirm(selected)}

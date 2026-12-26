@@ -55,21 +55,13 @@ export default function EditDonationRequestPage() {
       .map((r) => r.trim().toLowerCase())
       .find((r) => r === "admin" || r === "volunteer" || r === "donor") || "";
   const isAdmin = role === "admin";
-  const isVolunteer = role === "volunteer";
 
   useEffect(() => {
     if (!isPending && !session) router.replace("/login");
   }, [isPending, session, router]);
 
-  // Volunteers can never edit requests (status-only role).
   useEffect(() => {
-    if (!isPending && user && isVolunteer) {
-      router.replace("/dashboard/all-blood-donation-request");
-    }
-  }, [isPending, user, isVolunteer, router]);
-
-  useEffect(() => {
-    if (!user?.id || !params?.id || isVolunteer) return;
+    if (!user?.id || !params?.id) return;
     let cancelled = false;
     getDonationRequestById(params.id)
       .then((data) => {
@@ -97,7 +89,7 @@ export default function EditDonationRequestPage() {
       })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [user?.id, params?.id, isAdmin, isVolunteer]);
+  }, [user?.id, params?.id, isAdmin]);
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();

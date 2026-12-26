@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { useSession } from "@/app/lib/auth-client";
 import { toast } from "react-toastify";
 import { updateProfile } from "@/app/lib/api-client";
@@ -56,6 +57,8 @@ export default function ProfilePage() {
 }
 
 function ProfileForm({ user }: { user: ProfileUser }) {
+  const router = useRouter();
+  const { refetch } = useSession();
   const [isEditing, setIsEditing] = useState(false);
 
   const [formData, setFormData] = useState({
@@ -172,15 +175,22 @@ function ProfileForm({ user }: { user: ProfileUser }) {
         ...(imageUrl ? { image: imageUrl } : {}),
       });
 
-      const changedImage = Boolean(imageFile);
+      const nextFormData = {
+        name: formData.name.trim(),
+        email: user.email?.trim() || "",
+        bloodGroup: formData.bloodGroup,
+        district: canonicalDistrict(formData.district),
+        upazila: canonicalUpazila(formData.district, formData.upazila),
+      };
+      setFormData(nextFormData);
       setImageFile(null);
+      setImagePreview(imageUrl ?? user.image?.trim() ?? "");
       setStatus("success");
       setIsEditing(false);
       toast.success("Profile updated successfully.");
-      // Refresh so the Better Auth session/avatar updates across the app.
-      if (changedImage) {
-        window.location.reload();
-      }
+      // Refresh Better Auth session so updated DB-backed profile shows immediately.
+      await refetch();
+      router.refresh();
     } catch (error) {
       setStatus("error");
       const msg =
