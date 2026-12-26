@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { authClient, useSession } from "@/app/lib/auth-client";
+import { authorizedFetch } from "@/app/lib/api-client";
 
 // Official Better Auth Admin Plugin (authClient.admin.*) — no custom
 // user-management endpoint and no duplicate user model. The plugin enforces
@@ -414,67 +415,58 @@ export default function AdminUsersPage() {
     }
   }
 
-  /** banUser with an optional reason; the banned user is signed out by the plugin. */
+  /** Block via app API (keeps login allowed; read-only enforced by backend). */
   async function executeBlock(user: AdminUserRow, reason: string) {
-    const trimmedReason = reason.trim();
+    void reason; // app-level block uses DB status; no Better Auth ban (login must remain allowed)
     setBusyUserId(user.id);
     setFeedback(null);
     try {
-      const { error } = await authClient.admin.banUser({
-        userId: user.id,
-        ...(trimmedReason ? { banReason: trimmedReason } : {}),
+      const res = await authorizedFetch(`/users/${encodeURIComponent(user.id)}/status`, {
+        method: "PATCH",
+        body: JSON.stringify({ status: "blocked" }),
       });
-      if (error) {
-        setFeedback({
-          kind: "error",
-          message: actionErrorMessage(error, `Failed to block ${user.name}. Please try again.`),
-        });
+      const body = (await res.json().catch(() => null)) as { message?: string } | null;
+      if (!res.ok) {
+        setFeedback({ kind: "error", message: body?.message || `Failed to block ${user.name}. Please try again.` });
         return;
       }
       setUsers((current) =>
         current.map((row) =>
-          row.id === user.id
-            ? { ...row, banned: true, banReason: trimmedReason || "No reason" }
-            : row,
+          row.id === user.id ? { ...row, banned: false, status: "blocked", banReason: null } : row,
         ),
       );
       setFeedback({ kind: "success", message: `${user.name} has been blocked.` });
       setRefreshKey((key) => key + 1);
     } catch {
-      setFeedback({
-        kind: "error",
-        message: "Could not reach the server. Please make sure the web app is running, then try again.",
-      });
+      setFeedback({ kind: "error", message: "Could not reach the server. Please make sure the web app is running, then try again." });
     } finally {
       setBusyUserId(null);
     }
   }
 
-  /** unbanUser: the user can sign in again. */
+  /** Unblock via app API (restores normal role-based permissions). */
   async function executeUnblock(user: AdminUserRow) {
     setBusyUserId(user.id);
     setFeedback(null);
     try {
-      const { error } = await authClient.admin.unbanUser({ userId: user.id });
-      if (error) {
-        setFeedback({
-          kind: "error",
-          message: actionErrorMessage(error, `Failed to unblock ${user.name}. Please try again.`),
-        });
+      const res = await authorizedFetch(`/users/${encodeURIComponent(user.id)}/status`, {
+        method: "PATCH",
+        body: JSON.stringify({ status: "active" }),
+      });
+      const body = (await res.json().catch(() => null)) as { message?: string } | null;
+      if (!res.ok) {
+        setFeedback({ kind: "error", message: body?.message || `Failed to unblock ${user.name}. Please try again.` });
         return;
       }
       setUsers((current) =>
         current.map((row) =>
-          row.id === user.id ? { ...row, banned: false, banReason: null } : row,
+          row.id === user.id ? { ...row, banned: false, status: "active", banReason: null } : row,
         ),
       );
       setFeedback({ kind: "success", message: `${user.name} has been unblocked.` });
       setRefreshKey((key) => key + 1);
     } catch {
-      setFeedback({
-        kind: "error",
-        message: "Could not reach the server. Please make sure the web app is running, then try again.",
-      });
+      setFeedback({ kind: "error", message: "Could not reach the server. Please make sure the web app is running, then try again." });
     } finally {
       setBusyUserId(null);
     }
@@ -537,7 +529,7 @@ export default function AdminUsersPage() {
 
   function renderBlockToggle(user: AdminUserRow) {
     const isSelf = user.id === currentUser?.id;
-    const isBlocked = user.banned === true;
+    const isBlocked = user.banned === true || user.status?.trim().toLowerCase() === "blocked";
     const isWorking = busyUserId === user.id;
     return (
       <button
