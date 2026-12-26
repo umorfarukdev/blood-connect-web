@@ -468,7 +468,7 @@ export default function DashboardPage() {
 
         {/* Recent donation requests (hidden when none exist) */}
         {!isLoadingRequests && recentRequests.length > 0 && (
-          <section className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm">
+          <section className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-lg font-bold text-zinc-900">Recent Donation Requests</h2>
@@ -482,7 +482,66 @@ export default function DashboardPage() {
             {actionError && <p role="alert" className="mt-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{actionError}</p>}
             {actionSuccess && <p className="mt-4 rounded-lg bg-green-50 px-4 py-3 text-sm text-green-700">{actionSuccess}</p>}
 
-            <div className="mt-5 overflow-x-auto">
+            {/* Mobile/tablet cards */}
+            <div className="mt-5 space-y-4 md:hidden">
+              {recentRequests.map((request) => {
+                const isBusy = busyId === request._id;
+                const showDonorInfo = request.status === "inprogress";
+                const donorInfo = showDonorInfo
+                  ? [request.donorName, request.donorEmail].filter(Boolean).join(" • ") || "Not available"
+                  : "—";
+                const isVolunteerRole = role === "volunteer";
+                return (
+                  <article key={request._id} className="rounded-xl border border-zinc-200 bg-zinc-50/40 p-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold text-zinc-900">{request.recipientName}</p>
+                        <p className="mt-1 text-xs text-zinc-500">{request.district}, {request.upazila}</p>
+                      </div>
+                      <span className={`inline-flex shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${statusBadgeClass[request.status]}`}>
+                        {statusLabels[request.status]}
+                      </span>
+                    </div>
+                    <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 text-sm">
+                      <div>
+                        <dt className="text-xs text-zinc-500">Blood Group</dt>
+                        <dd className="font-semibold text-red-700">{request.bloodGroup}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs text-zinc-500">Date</dt>
+                        <dd className="text-zinc-700">{formatDate(request.donationDate)}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs text-zinc-500">Time</dt>
+                        <dd className="text-zinc-700">{formatTime(request.donationTime)}</dd>
+                      </div>
+                      <div className="col-span-2">
+                        <dt className="text-xs text-zinc-500">Donor Info</dt>
+                        <dd className="break-words text-zinc-700">{donorInfo}</dd>
+                      </div>
+                    </dl>
+                    <div className="mt-4 flex flex-wrap gap-2">
+                      {request.status === "inprogress" && (
+                        <>
+                          <button type="button" disabled={isBusy || isBlocked} onClick={() => handleStatusUpdate(request, "done")} className="rounded-md bg-green-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-60">Done</button>
+                          <button type="button" disabled={isBusy || isBlocked} onClick={() => handleStatusUpdate(request, "canceled")} className="rounded-md bg-amber-500 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-amber-600 disabled:cursor-not-allowed disabled:opacity-60">Cancel</button>
+                        </>
+                      )}
+                      {!isVolunteerRole && (
+                        <Link href={`/dashboard/donation-requests/edit/${request._id}`} className="rounded-md border border-zinc-300 px-2.5 py-1.5 text-xs font-semibold text-zinc-700 hover:border-red-600 hover:text-red-600">Edit</Link>
+                      )}
+                      {!isVolunteerRole && (
+                        <button type="button" disabled={isBusy || isBlocked} onClick={() => { setActionError(""); setActionSuccess(""); setConfirmDelete(request); }} className="rounded-md border border-red-200 px-2.5 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60">Delete</button>
+                      )}
+                      <Link href={`/dashboard/donation-requests/${request._id}`} className="rounded-md border border-zinc-300 px-2.5 py-1.5 text-xs font-semibold text-zinc-700 hover:border-red-600 hover:text-red-600">View</Link>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+
+            {/* Desktop table */}
+            <div className="mt-5 hidden overflow-x-auto md:block">
               <table className="min-w-[860px] w-full divide-y divide-zinc-200 text-left text-sm">
                 <thead className="bg-zinc-50 text-xs uppercase tracking-wide text-zinc-500">
                   <tr>
